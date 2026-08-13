@@ -1,9 +1,9 @@
 <script lang="ts">
-  import AlphabetIndex from '$lib/alphabet-index/alphabet-index.svelte';
+  import FastGroupScroll from '$lib/fast-group-scroll/fast-group-scroll.svelte';
   import CodeBlock from './CodeBlock.svelte';
   import Example from './Example.svelte';
 
-  const repo = 'https://github.com/prathje/alphabet-fast-scroll-example';
+  const repo = 'https://github.com/prathje/fast-group-scroll-shadcn-svelte';
 
   const contacts = [
     'Ada Lovelace', 'Alan Turing', 'Ángela Ruiz Robles', 'Barbara Liskov',
@@ -47,10 +47,10 @@
   }));
 
   const installCommand =
-    'npx shadcn-svelte@latest add https://prathje.github.io/alphabet-fast-scroll-example/r/alphabet-index.json';
+    'npx shadcn-svelte@latest add https://prathje.github.io/fast-group-scroll-shadcn-svelte/r/fast-group-scroll.json';
 
   const basicUsage = `<script lang="ts">
-  import AlphabetIndex from '$lib/components/ui/alphabet-index/alphabet-index.svelte';
+  import FastGroupScroll from '$lib/components/ui/fast-group-scroll/fast-group-scroll.svelte';
 
   const contacts = [
     { id: 1, name: 'Ada Lovelace' },
@@ -58,7 +58,7 @@
   ];
 <\/script>
 
-<AlphabetIndex
+<FastGroupScroll
   items={contacts}
   getKey={(contact) => contact.id}
   getLabel={(contact) => contact.name}
@@ -66,54 +66,54 @@
   {#snippet item(contact)}
     <span>{contact.name}</span>
   {/snippet}
-</AlphabetIndex>`;
+</FastGroupScroll>`;
 
   // Written out rather than extracted from this file, so each one reads as the smallest
   // thing you would actually paste into a project.
   const sources = {
-    basic: `<AlphabetIndex {items} {getKey} {getLabel} height="22rem">
+    basic: `<FastGroupScroll {items} {getKey} {getLabel} height="22rem">
   {#snippet item(contact)}
     <div class="contact">
       <span class="avatar">AL</span>
       <span>{contact.name}</span>
     </div>
   {/snippet}
-</AlphabetIndex>`,
+</FastGroupScroll>`,
 
     ringed: `<div
   style="
-    --alphabet-index-active-background: transparent;
-    --alphabet-index-active-border: 1.5px solid hsl(258 90% 55%);
-    --alphabet-index-active-color: hsl(258 90% 45%);
-    --alphabet-index-active-size: 1.25rem;
+    --fast-group-scroll-active-background: transparent;
+    --fast-group-scroll-active-border: 1.5px solid hsl(258 90% 55%);
+    --fast-group-scroll-active-color: hsl(258 90% 45%);
+    --fast-group-scroll-active-size: 1.25rem;
   "
 >
-  <AlphabetIndex {items} {getKey} {getLabel}>…</AlphabetIndex>
+  <FastGroupScroll {items} {getKey} {getLabel}>…</FastGroupScroll>
 </div>`,
 
     squared: `<div
   style="
-    --alphabet-index-active-background: hsl(258 90% 55%);
-    --alphabet-index-active-radius: .3rem;
-    --alphabet-index-rail-radius: .5rem;
-    --alphabet-index-bubble-radius: .5rem;
+    --fast-group-scroll-active-background: hsl(258 90% 55%);
+    --fast-group-scroll-active-radius: .3rem;
+    --fast-group-scroll-rail-radius: .5rem;
+    --fast-group-scroll-bubble-radius: .5rem;
   "
 >
-  <AlphabetIndex {items} {getKey} {getLabel}>…</AlphabetIndex>
+  <FastGroupScroll {items} {getKey} {getLabel}>…</FastGroupScroll>
 </div>`,
 
-    scrollbar: `<AlphabetIndex {items} {getKey} {getLabel} showScrollbar={false}>
+    scrollbar: `<FastGroupScroll {items} {getKey} {getLabel} showScrollbar={false}>
   {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-</AlphabetIndex>`,
+</FastGroupScroll>`,
 
-    letter: `<AlphabetIndex {items} {getKey} {getLabel}>
+    letter: `<FastGroupScroll {items} {getKey} {getLabel}>
   {#snippet letter({ label, active, labelled })}
     <span class="pip" class:on={active}>{label}</span>
   {/snippet}
   {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-</AlphabetIndex>`,
+</FastGroupScroll>`,
 
-    team: `<AlphabetIndex
+    team: `<FastGroupScroll
   items={staff}
   {getKey}
   {getLabel}
@@ -123,9 +123,9 @@
   }}
 >
   {#snippet item(person)}<span>{person.name}</span>{/snippet}
-</AlphabetIndex>`,
+</FastGroupScroll>`,
 
-    heading: `<AlphabetIndex {items} {getKey} {getLabel}>
+    heading: `<FastGroupScroll {items} {getKey} {getLabel}>
   {#snippet heading({ label, items })}
     <span class="head">
       <span>{label}</span>
@@ -133,10 +133,10 @@
     </span>
   {/snippet}
   {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-</AlphabetIndex>`,
+</FastGroupScroll>`,
 
-    rows: `<div style="--alphabet-index-row-separator-inset: 3.6rem 0;">
-  <AlphabetIndex {items} {getKey} {getLabel}>
+    rows: `<div style="--fast-group-scroll-row-separator-inset: 3.6rem 0;">
+  <FastGroupScroll {items} {getKey} {getLabel}>
     {#snippet item(contact)}
       <div class="row-card">
         <span class="avatar">AL</span>
@@ -146,7 +146,7 @@
         </span>
       </div>
     {/snippet}
-  </AlphabetIndex>
+  </FastGroupScroll>
 </div>`,
 
     search: `<script>
@@ -157,15 +157,15 @@
 
 <input type="search" bind:value={query} />
 
-<AlphabetIndex {items} {getKey} {getLabel} filter={matches}>
+<FastGroupScroll {items} {getKey} {getLabel} filter={matches}>
   {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-</AlphabetIndex>`,
+</FastGroupScroll>`,
 
     single: `<script>
   let chosen = $state([]);
 <\/script>
 
-<AlphabetIndex
+<FastGroupScroll
   {items}
   {getKey}
   {getLabel}
@@ -175,9 +175,9 @@
   {#snippet item(contact, { selected })}
     <span class:on={selected}>{contact.name}</span>
   {/snippet}
-</AlphabetIndex>`,
+</FastGroupScroll>`,
 
-    multi: `<AlphabetIndex
+    multi: `<FastGroupScroll
   {items}
   {getKey}
   {getLabel}
@@ -189,25 +189,25 @@
   {#snippet item(contact, { selected, disabled })}
     <span>{contact.name}{disabled ? ' (unavailable)' : ''}</span>
   {/snippet}
-</AlphabetIndex>`,
+</FastGroupScroll>`,
 
-    click: `<AlphabetIndex
+    click: `<FastGroupScroll
   {items}
   {getKey}
   {getLabel}
   onItemClick={(contact, event) => open(contact)}
 >
   {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-</AlphabetIndex>`,
+</FastGroupScroll>`,
 
-    crowded: `<AlphabetIndex
+    crowded: `<FastGroupScroll
   items={manyGroups}
   {getKey}
   {getLabel}
   grouping={{ groupDigits: false }}
 >
   {#snippet item(entry)}<span>{entry.name}</span>{/snippet}
-</AlphabetIndex>`
+</FastGroupScroll>`
   };
 
   const props = [
@@ -224,12 +224,12 @@
     ['filter', '(item: T) => boolean', '—', 'Hides non-matching items; the rail keeps its sections.'],
     ['disabled', '(item: T) => boolean', '—', 'Renders an item greyed and unselectable.'],
     ['selectionMode', "'none' | 'single' | 'multiple'", 'none', 'Turns the list into a listbox.'],
-    ['selected', 'AlphabetItemKey[]', '[]', 'Bindable selected keys, an array in both modes.'],
+    ['selected', 'FastGroupScrollItemKey[]', '[]', 'Bindable selected keys, an array in both modes.'],
     ['onSelectionChange', '(keys, items) => void', '—', 'Fired after a selection change.'],
     ['onItemClick', '(item, event) => void', '—', 'Makes rows activatable; click, Enter and Space.'],
     ['onActiveChange', '(label: string) => void', '—', 'Called when the active section changes.'],
     ['scrollBehavior', 'ScrollBehavior', 'auto', 'Downgraded to auto under prefers-reduced-motion.'],
-    ['indexLabel', 'string', 'Alphabetical index', 'Accessible navigation label.'],
+    ['indexLabel', 'string', 'Section index', 'Accessible navigation label.'],
     ['class', 'string', 'empty', 'Additional root class.']
   ];
 
@@ -243,40 +243,40 @@
   ];
 
   const variables = [
-    ['--alphabet-index-rail-width', '1.75rem', 'Minimum rail width; grows to fit longer labels.'],
-    ['--alphabet-index-rail-max-width', '40%', 'Width at which labels start to ellipsize.'],
-    ['--alphabet-index-rail-gap', '.25rem', 'Gap either side of the rail.'],
-    ['--alphabet-index-rail-radius', '9999px', "Shape of the rail's drag tint."],
-    ['--alphabet-index-drag-background', '--muted', 'Rail tint while dragging.'],
-    ['--alphabet-index-letter-color', '--muted-foreground', 'Inactive letters.'],
-    ['--alphabet-index-letter-hover-color', '--foreground', 'Hovered letter.'],
-    ['--alphabet-index-active-background', '--primary', 'Fill of the active marker.'],
-    ['--alphabet-index-active-color', '--primary-foreground', "Active letter's text."],
-    ['--alphabet-index-active-border', '0 solid transparent', 'Border shorthand for the marker.'],
-    ['--alphabet-index-active-size', '1.15rem', 'Minimum marker size; grows around longer labels.'],
-    ['--alphabet-index-active-radius', '9999px', 'Marker shape.'],
-    ['--alphabet-index-bubble-size', '3.5rem', 'Minimum size of the drag bubble.'],
-    ['--alphabet-index-bubble-radius', '1rem', 'Drag bubble shape.'],
-    ['--alphabet-index-bubble-background', '--primary', 'Drag bubble fill.'],
-    ['--alphabet-index-bubble-color', '--primary-foreground', 'Drag bubble text.'],
-    ['--alphabet-index-bubble-font-size', '1.5rem', 'Drag bubble text size.'],
-    ['--alphabet-index-heading-background', '--muted', 'Sticky section heading fill.'],
-    ['--alphabet-index-heading-color', 'inherited', 'Section heading text.'],
-    ['--alphabet-index-heading-padding', '.5rem 1rem', 'Section heading padding.'],
-    ['--alphabet-index-heading-font-size', '.75rem', 'Section heading text size.'],
-    ['--alphabet-index-row-padding-block', '.75rem', 'Row height.'],
-    ['--alphabet-index-row-padding-inline', '1rem', 'Row inset.'],
-    ['--alphabet-index-row-font-size', '.875rem', 'Row text size.'],
-    ['--alphabet-index-row-border-color', '--border', 'Row separator colour.'],
-    ['--alphabet-index-row-separator-inset', '0', 'Separator inset, passed to inset-inline.'],
-    ['--alphabet-index-row-hover-background', '--muted', 'Hovered selectable row.'],
-    ['--alphabet-index-row-selected-background', '--accent', 'Selected row.'],
-    ['--alphabet-index-disabled-opacity', '.45', 'Disabled rows and greyed letters.']
+    ['--fast-group-scroll-rail-width', '1.75rem', 'Minimum rail width; grows to fit longer labels.'],
+    ['--fast-group-scroll-rail-max-width', '40%', 'Width at which labels start to ellipsize.'],
+    ['--fast-group-scroll-rail-gap', '.25rem', 'Gap either side of the rail.'],
+    ['--fast-group-scroll-rail-radius', '9999px', "Shape of the rail's drag tint."],
+    ['--fast-group-scroll-drag-background', '--muted', 'Rail tint while dragging.'],
+    ['--fast-group-scroll-letter-color', '--muted-foreground', 'Inactive letters.'],
+    ['--fast-group-scroll-letter-hover-color', '--foreground', 'Hovered letter.'],
+    ['--fast-group-scroll-active-background', '--primary', 'Fill of the active marker.'],
+    ['--fast-group-scroll-active-color', '--primary-foreground', "Active letter's text."],
+    ['--fast-group-scroll-active-border', '0 solid transparent', 'Border shorthand for the marker.'],
+    ['--fast-group-scroll-active-size', '1.15rem', 'Minimum marker size; grows around longer labels.'],
+    ['--fast-group-scroll-active-radius', '9999px', 'Marker shape.'],
+    ['--fast-group-scroll-bubble-size', '3.5rem', 'Minimum size of the drag bubble.'],
+    ['--fast-group-scroll-bubble-radius', '1rem', 'Drag bubble shape.'],
+    ['--fast-group-scroll-bubble-background', '--primary', 'Drag bubble fill.'],
+    ['--fast-group-scroll-bubble-color', '--primary-foreground', 'Drag bubble text.'],
+    ['--fast-group-scroll-bubble-font-size', '1.5rem', 'Drag bubble text size.'],
+    ['--fast-group-scroll-heading-background', '--muted', 'Sticky section heading fill.'],
+    ['--fast-group-scroll-heading-color', 'inherited', 'Section heading text.'],
+    ['--fast-group-scroll-heading-padding', '.5rem 1rem', 'Section heading padding.'],
+    ['--fast-group-scroll-heading-font-size', '.75rem', 'Section heading text size.'],
+    ['--fast-group-scroll-row-padding-block', '.75rem', 'Row height.'],
+    ['--fast-group-scroll-row-padding-inline', '1rem', 'Row inset.'],
+    ['--fast-group-scroll-row-font-size', '.875rem', 'Row text size.'],
+    ['--fast-group-scroll-row-border-color', '--border', 'Row separator colour.'],
+    ['--fast-group-scroll-row-separator-inset', '0', 'Separator inset, passed to inset-inline.'],
+    ['--fast-group-scroll-row-hover-background', '--muted', 'Hovered selectable row.'],
+    ['--fast-group-scroll-row-selected-background', '--accent', 'Selected row.'],
+    ['--fast-group-scroll-disabled-opacity', '.45', 'Disabled rows and greyed letters.']
   ];
 </script>
 
 <svelte:head>
-  <title>Alphabet Index — a fast scroller for Svelte 5</title>
+  <title>Fast Group Scroll — grouped-list fast scrolling for Svelte 5</title>
   <meta
     name="description"
     content="An accessible A–Z fast scroller for Svelte 5 and SvelteKit, with drag navigation, configurable grouping, search and selection."
@@ -286,7 +286,7 @@
 <main>
   <header class="hero">
     <p class="eyebrow">shadcn-svelte component</p>
-    <h1>Alphabet Index</h1>
+    <h1>Fast Group Scroll</h1>
     <p class="lede">
       An accessible A–Z fast scroller for Svelte 5. Tap, drag, or use the keyboard to move
       through a long grouped list — with configurable bucketing, search and selection.
@@ -310,8 +310,8 @@
     <p>Add it to a shadcn-svelte project straight from this site's registry:</p>
     <CodeBlock code={installCommand} label="the install command" />
     <p class="note">
-      Or copy the three files in <code>src/lib/alphabet-index/</code> into
-      <code>$lib/components/ui/alphabet-index/</code>. There is nothing to install from npm, and
+      Or copy the three files in <code>src/lib/fast-group-scroll/</code> into
+      <code>$lib/components/ui/fast-group-scroll/</code>. There is nothing to install from npm, and
       no runtime dependency beyond Svelte 5 itself.
     </p>
 
@@ -327,14 +327,14 @@
         {#snippet description()}
           Accents fold into the base letter, digits and symbols collect under <code>#</code>.
         {/snippet}
-        <AlphabetIndex items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
+        <FastGroupScroll items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
           {#snippet item(contact)}
             <div class="contact">
               <span class="avatar">{contact.name.split(' ').map((part) => part[0]).join('')}</span>
               <span>{contact.name}</span>
             </div>
           {/snippet}
-        </AlphabetIndex>
+        </FastGroupScroll>
       </Example>
 
       <Example title="Ringed selection" code={sources.ringed}>
@@ -343,15 +343,15 @@
         {/snippet}
         <div
           style="
-            --alphabet-index-active-background: transparent;
-            --alphabet-index-active-border: 1.5px solid hsl(258 90% 55%);
-            --alphabet-index-active-color: hsl(258 90% 45%);
-            --alphabet-index-active-size: 1.25rem;
+            --fast-group-scroll-active-background: transparent;
+            --fast-group-scroll-active-border: 1.5px solid hsl(258 90% 55%);
+            --fast-group-scroll-active-color: hsl(258 90% 45%);
+            --fast-group-scroll-active-size: 1.25rem;
           "
         >
-          <AlphabetIndex items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
+          <FastGroupScroll items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
             {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-          </AlphabetIndex>
+          </FastGroupScroll>
         </div>
       </Example>
 
@@ -361,18 +361,18 @@
         {/snippet}
         <div
           style="
-            --alphabet-index-active-background: hsl(258 90% 55%);
-            --alphabet-index-active-radius: .3rem;
-            --alphabet-index-active-size: 1.2rem;
-            --alphabet-index-drag-background: hsl(258 90% 96%);
-            --alphabet-index-rail-radius: .5rem;
-            --alphabet-index-bubble-radius: .5rem;
-            --alphabet-index-bubble-background: hsl(258 90% 55%);
+            --fast-group-scroll-active-background: hsl(258 90% 55%);
+            --fast-group-scroll-active-radius: .3rem;
+            --fast-group-scroll-active-size: 1.2rem;
+            --fast-group-scroll-drag-background: hsl(258 90% 96%);
+            --fast-group-scroll-rail-radius: .5rem;
+            --fast-group-scroll-bubble-radius: .5rem;
+            --fast-group-scroll-bubble-background: hsl(258 90% 55%);
           "
         >
-          <AlphabetIndex items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
+          <FastGroupScroll items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
             {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-          </AlphabetIndex>
+          </FastGroupScroll>
         </div>
       </Example>
 
@@ -380,7 +380,7 @@
         {#snippet description()}
           <code>showScrollbar={false}</code> hides the native bar; the list still scrolls.
         {/snippet}
-        <AlphabetIndex
+        <FastGroupScroll
           items={contacts}
           {getKey}
           {getLabel}
@@ -389,7 +389,7 @@
           height="22rem"
         >
           {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-        </AlphabetIndex>
+        </FastGroupScroll>
       </Example>
 
       <Example title="Custom letter" code={sources.letter}>
@@ -399,18 +399,18 @@
         {/snippet}
         <div
           style="
-            --alphabet-index-rail-radius: .5rem;
-            --alphabet-index-bubble-radius: .5rem;
-            --alphabet-index-bubble-background: hsl(258 90% 55%);
-            --alphabet-index-drag-background: hsl(258 90% 96%);
+            --fast-group-scroll-rail-radius: .5rem;
+            --fast-group-scroll-bubble-radius: .5rem;
+            --fast-group-scroll-bubble-background: hsl(258 90% 55%);
+            --fast-group-scroll-drag-background: hsl(258 90% 96%);
           "
         >
-          <AlphabetIndex items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
+          <FastGroupScroll items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
             {#snippet letter({ label, active })}
               <span class="pip" class:on={active}>{label}</span>
             {/snippet}
             {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-          </AlphabetIndex>
+          </FastGroupScroll>
         </div>
       </Example>
 
@@ -418,7 +418,7 @@
         {#snippet description()}
           <code>getSection</code> buckets by any field; <code>sectionOrder</code> fixes the order.
         {/snippet}
-        <AlphabetIndex
+        <FastGroupScroll
           items={staff}
           {getKey}
           {getLabel}
@@ -426,7 +426,7 @@
           height="22rem"
         >
           {#snippet item(person)}<span>{person.name}</span>{/snippet}
-        </AlphabetIndex>
+        </FastGroupScroll>
       </Example>
 
       <Example title="Custom heading" code={sources.heading}>
@@ -435,13 +435,13 @@
         {/snippet}
         <div
           style="
-            --alphabet-index-heading-background: hsl(258 90% 97%);
-            --alphabet-index-heading-color: hsl(258 60% 35%);
-            --alphabet-index-heading-font-size: .8125rem;
-            --alphabet-index-row-border-color: hsl(258 40% 93%);
+            --fast-group-scroll-heading-background: hsl(258 90% 97%);
+            --fast-group-scroll-heading-color: hsl(258 60% 35%);
+            --fast-group-scroll-heading-font-size: .8125rem;
+            --fast-group-scroll-row-border-color: hsl(258 40% 93%);
           "
         >
-          <AlphabetIndex items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
+          <FastGroupScroll items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
             {#snippet heading({ label, items })}
               <span class="head">
                 <span>{label}</span>
@@ -449,7 +449,7 @@
               </span>
             {/snippet}
             {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-          </AlphabetIndex>
+          </FastGroupScroll>
         </div>
       </Example>
 
@@ -460,12 +460,12 @@
         {/snippet}
         <div
           style="
-            --alphabet-index-row-padding-block: .4rem;
-            --alphabet-index-row-font-size: .8125rem;
-            --alphabet-index-row-separator-inset: 3.6rem 0;
+            --fast-group-scroll-row-padding-block: .4rem;
+            --fast-group-scroll-row-font-size: .8125rem;
+            --fast-group-scroll-row-separator-inset: 3.6rem 0;
           "
         >
-          <AlphabetIndex items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
+          <FastGroupScroll items={contacts} {getKey} {getLabel} grouping={merged} height="22rem">
             {#snippet item(contact)}
               <div class="row-card">
                 <span class="avatar">{contact.name.split(' ').map((part) => part[0]).join('')}</span>
@@ -475,7 +475,7 @@
                 </span>
               </div>
             {/snippet}
-          </AlphabetIndex>
+          </FastGroupScroll>
         </div>
       </Example>
 
@@ -485,7 +485,7 @@
           and grey out instead of the alphabet jumping around.
         {/snippet}
         <input class="search" type="search" placeholder="Filter names…" bind:value={query} />
-        <AlphabetIndex
+        <FastGroupScroll
           items={contacts}
           {getKey}
           {getLabel}
@@ -494,7 +494,7 @@
           height="19rem"
         >
           {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-        </AlphabetIndex>
+        </FastGroupScroll>
       </Example>
 
       <Example title="Single select" code={sources.single}>
@@ -502,7 +502,7 @@
           One at a time; clicking the chosen row clears it.
           {single.length ? 'Selected 1.' : 'Nothing selected.'}
         {/snippet}
-        <AlphabetIndex
+        <FastGroupScroll
           items={contacts}
           {getKey}
           {getLabel}
@@ -514,14 +514,14 @@
           {#snippet item(contact, { selected })}
             <span class="pick"><span class="dot" class:on={selected}></span>{contact.name}</span>
           {/snippet}
-        </AlphabetIndex>
+        </FastGroupScroll>
       </Example>
 
       <Example title="Multi select with disabled rows" code={sources.multi}>
         {#snippet description()}
           {picked.length} selected. Two entries are disabled, which greys their letters too.
         {/snippet}
-        <AlphabetIndex
+        <FastGroupScroll
           items={contacts}
           {getKey}
           {getLabel}
@@ -537,7 +537,7 @@
               {contact.name}{disabled ? ' (unavailable)' : ''}
             </span>
           {/snippet}
-        </AlphabetIndex>
+        </FastGroupScroll>
       </Example>
 
       <Example title="Row clicks" code={sources.click}>
@@ -545,7 +545,7 @@
           <code>onItemClick</code> alone makes rows activatable with no selection. Last:
           <strong>{lastClicked}</strong>.
         {/snippet}
-        <AlphabetIndex
+        <FastGroupScroll
           items={contacts}
           {getKey}
           {getLabel}
@@ -554,7 +554,7 @@
           height="19rem"
         >
           {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
-        </AlphabetIndex>
+        </FastGroupScroll>
       </Example>
 
       <Example title="{crowded.length} groups" code={sources.crowded} wide>
@@ -562,7 +562,7 @@
           Too many to print, so every row stays draggable and clickable while the labels thin out
           to dots. The first, last and active labels always print, and nothing is ever clipped.
         {/snippet}
-        <AlphabetIndex
+        <FastGroupScroll
           items={crowded}
           {getKey}
           {getLabel}
@@ -570,7 +570,7 @@
           height="22rem"
         >
           {#snippet item(entry)}<span>{entry.name}</span>{/snippet}
-        </AlphabetIndex>
+        </FastGroupScroll>
       </Example>
     </div>
   </section>

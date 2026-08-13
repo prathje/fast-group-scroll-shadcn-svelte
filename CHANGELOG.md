@@ -11,7 +11,7 @@ First public version.
 
 ### Added
 
-- Alphabet rail with tap, drag and keyboard navigation, and an active section that
+- Index rail with tap, drag and keyboard navigation, and an active section that
   follows ordinary list scrolling.
 - Locale-aware sorting and Unicode grouping, with diacritic folding and a `#` catch-all.
 - Configurable bucketing through `grouping`: `getSection`, `sectionMap`, `sectionOrder`,
@@ -29,5 +29,5 @@ First public version.
 - shadcn-svelte registry item, generated from the component source.
 - Showcase and usage documentation published to GitHub Pages.
 
-[Unreleased]: https://github.com/prathje/alphabet-fast-scroll-example/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/prathje/alphabet-fast-scroll-example/releases/tag/v0.1.0
+[Unreleased]: https://github.com/prathje/fast-group-scroll-shadcn-svelte/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/prathje/fast-group-scroll-shadcn-svelte/releases/tag/v0.1.0

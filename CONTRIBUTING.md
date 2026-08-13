@@ -22,17 +22,17 @@ npm test         # vitest
 npm run build    # static site + registry item
 ```
 
-CI runs exactly these, plus a check that `registry/alphabet-index.json` matches what
+CI runs exactly these, plus a check that `registry/fast-group-scroll.json` matches what
 `scripts/build-registry.js` produces from the current source.
 
 ## How the repository fits together
 
 | Path | What it is |
 | --- | --- |
-| `src/lib/alphabet-index/` | The component. The only files that get installed. |
+| `src/lib/fast-group-scroll/` | The component. The only files that get installed. |
 | `src/routes/+page.svelte` | The showcase at the Pages URL, and the usage documentation. |
 | `scripts/build-registry.js` | Turns the component source into the registry item. |
-| `registry/alphabet-index.json` | Generated. Do not edit by hand — change the source. |
+| `registry/fast-group-scroll.json` | Generated. Do not edit by hand — change the source. |
 | `static/r/` | Generated at build time so Pages serves the registry item. Not in git. |
 
 ## Things worth knowing before you change the component

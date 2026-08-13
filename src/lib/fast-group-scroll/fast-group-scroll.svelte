@@ -1,6 +1,6 @@
 <script lang="ts" generics="T">
   import { tick } from 'svelte';
-  import type { AlphabetIndexProps } from './types.js';
+  import type { FastGroupScrollProps } from './types.js';
   import { groupItems } from './group.js';
 
   let {
@@ -21,10 +21,10 @@
     height = '32rem',
     showScrollbar = true,
     class: className = '',
-    indexLabel = 'Alphabetical index',
+    indexLabel = 'Section index',
     scrollBehavior = 'auto',
     onActiveChange
-  }: AlphabetIndexProps<T> = $props();
+  }: FastGroupScrollProps<T> = $props();
 
   const uid = $props.id();
 
@@ -257,7 +257,7 @@
   }
 </script>
 
-<div class={`alphabet-index ${className}`} bind:this={root} style:--alphabet-index-height={height}>
+<div class={`fast-group-scroll ${className}`} bind:this={root} style:--fast-group-scroll-height={height}>
   <div
     class="viewport"
     class:no-scrollbar={!showScrollbar}
@@ -357,51 +357,51 @@
   /* Themeable knobs are read with var(…, fallback) rather than declared here, so a
      consumer can set them on any ancestor without the component's own value winning. */
   /* The rail is a layout column, not an overlay, so it never covers the scrollbar. */
-  .alphabet-index { position: relative; display: flex; height: var(--alphabet-index-height); overflow: hidden; border: 1px solid hsl(var(--border, 240 5.9% 90%)); border-radius: calc(var(--radius, .5rem) + .125rem); background: hsl(var(--background, 0 0% 100%)); color: hsl(var(--foreground, 240 10% 3.9%)); }
+  .fast-group-scroll { position: relative; display: flex; height: var(--fast-group-scroll-height); overflow: hidden; border: 1px solid hsl(var(--border, 240 5.9% 90%)); border-radius: calc(var(--radius, .5rem) + .125rem); background: hsl(var(--background, 0 0% 100%)); color: hsl(var(--foreground, 240 10% 3.9%)); }
   /* Positioned so sections resolve their offsetTop against the scroll container. */
   .viewport { position: relative; flex: 1 1 auto; min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .viewport.no-scrollbar { scrollbar-width: none; }
   .viewport.no-scrollbar::-webkit-scrollbar { display: none; }
   .section { position: relative; }
-  .heading { position: sticky; z-index: 1; top: 0; margin: 0; padding: var(--alphabet-index-heading-padding, .5rem 1rem); border-bottom: 1px solid hsl(var(--border, 240 5.9% 90%)); background: var(--alphabet-index-heading-background, hsl(var(--muted, 240 4.8% 95.9%) / .92)); color: var(--alphabet-index-heading-color, inherit); font-size: var(--alphabet-index-heading-font-size, .75rem); font-weight: 700; backdrop-filter: blur(8px); }
+  .heading { position: sticky; z-index: 1; top: 0; margin: 0; padding: var(--fast-group-scroll-heading-padding, .5rem 1rem); border-bottom: 1px solid hsl(var(--border, 240 5.9% 90%)); background: var(--fast-group-scroll-heading-background, hsl(var(--muted, 240 4.8% 95.9%) / .92)); color: var(--fast-group-scroll-heading-color, inherit); font-size: var(--fast-group-scroll-heading-font-size, .75rem); font-weight: 700; backdrop-filter: blur(8px); }
   /* The inset lives on the row, not on .items, so a row's background and focus ring span
      the full width like the headings do rather than floating inside a margin. */
-  .row { position: relative; padding-block: var(--alphabet-index-row-padding-block, .75rem); padding-inline: var(--alphabet-index-row-padding-inline, 1rem); font-size: var(--alphabet-index-row-font-size, .875rem); }
+  .row { position: relative; padding-block: var(--fast-group-scroll-row-padding-block, .75rem); padding-inline: var(--fast-group-scroll-row-padding-inline, 1rem); font-size: var(--fast-group-scroll-row-font-size, .875rem); }
   /* Drawn as a pseudo-element rather than a border, so it can be inset independently of
      the row box — 0 aligns it with the heading rule, 1rem gives an iOS-style inset. */
-  .row::after { content: ''; position: absolute; inset-inline: var(--alphabet-index-row-separator-inset, 0); bottom: 0; border-bottom: 1px solid var(--alphabet-index-row-border-color, hsl(var(--border, 240 5.9% 90%))); }
+  .row::after { content: ''; position: absolute; inset-inline: var(--fast-group-scroll-row-separator-inset, 0); bottom: 0; border-bottom: 1px solid var(--fast-group-scroll-row-border-color, hsl(var(--border, 240 5.9% 90%))); }
   .row:last-child::after { content: none; }
   .row.selectable { cursor: pointer; }
-  .row.selectable:hover { background: var(--alphabet-index-row-hover-background, hsl(var(--muted, 240 4.8% 95.9%) / .6)); }
-  .row[aria-selected='true'] { background: var(--alphabet-index-row-selected-background, hsl(var(--accent, 240 4.8% 95.9%))); }
-  .row[aria-disabled='true'] { cursor: not-allowed; opacity: var(--alphabet-index-disabled-opacity, .45); }
+  .row.selectable:hover { background: var(--fast-group-scroll-row-hover-background, hsl(var(--muted, 240 4.8% 95.9%) / .6)); }
+  .row[aria-selected='true'] { background: var(--fast-group-scroll-row-selected-background, hsl(var(--accent, 240 4.8% 95.9%))); }
+  .row[aria-disabled='true'] { cursor: not-allowed; opacity: var(--fast-group-scroll-disabled-opacity, .45); }
   .row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px hsl(var(--ring, 240 5% 64.9%)); }
   /* Bare at rest. No hover tint: it sat behind the active letter and washed it out. */
-  /* Auto-grows to fit multi-character labels; --alphabet-index-rail-width is the floor,
-     --alphabet-index-rail-max-width the ceiling before labels start to ellipsize. */
-  .index-bar { position: relative; z-index: 3; display: flex; width: auto; min-width: var(--alphabet-index-rail-width, 1.75rem); max-width: var(--alphabet-index-rail-max-width, 40%); flex: 0 0 auto; flex-direction: column; margin-block: .5rem; margin-inline: var(--alphabet-index-rail-gap, .25rem); padding-block: calc(var(--alphabet-index-active-size, 1.15rem) / 2); border-radius: var(--alphabet-index-rail-radius, 9999px); background: transparent; transition: background-color .16s ease; touch-action: none; user-select: none; }
-  .index-bar.dragging { background: var(--alphabet-index-drag-background, hsl(var(--muted, 240 4.8% 95.9%))); }
+  /* Auto-grows to fit multi-character labels; --fast-group-scroll-rail-width is the floor,
+     --fast-group-scroll-rail-max-width the ceiling before labels start to ellipsize. */
+  .index-bar { position: relative; z-index: 3; display: flex; width: auto; min-width: var(--fast-group-scroll-rail-width, 1.75rem); max-width: var(--fast-group-scroll-rail-max-width, 40%); flex: 0 0 auto; flex-direction: column; margin-block: .5rem; margin-inline: var(--fast-group-scroll-rail-gap, .25rem); padding-block: calc(var(--fast-group-scroll-active-size, 1.15rem) / 2); border-radius: var(--fast-group-scroll-rail-radius, 9999px); background: transparent; transition: background-color .16s ease; touch-action: none; user-select: none; }
+  .index-bar.dragging { background: var(--fast-group-scroll-drag-background, hsl(var(--muted, 240 4.8% 95.9%))); }
   /* min-height:0 overrides the flex-item `auto` minimum, which would otherwise floor each
      row at its glyph height and overflow the rail. Labels are thinned instead of clipped. */
-  button { position: relative; display: grid; min-height: 0; flex: 1 1 0; place-items: center; padding: 0; border: 0; outline: none; background: transparent; color: var(--alphabet-index-letter-color, hsl(var(--muted-foreground, 240 3.8% 46.1%))); font: inherit; font-size: clamp(.5rem, 1.4vh, .7rem); font-weight: 650; cursor: pointer; transition: color .16s ease; }
-  button:hover { color: var(--alphabet-index-letter-hover-color, hsl(var(--foreground, 240 10% 3.9%))); }
+  button { position: relative; display: grid; min-height: 0; flex: 1 1 0; place-items: center; padding: 0; border: 0; outline: none; background: transparent; color: var(--fast-group-scroll-letter-color, hsl(var(--muted-foreground, 240 3.8% 46.1%))); font: inherit; font-size: clamp(.5rem, 1.4vh, .7rem); font-weight: 650; cursor: pointer; transition: color .16s ease; }
+  button:hover { color: var(--fast-group-scroll-letter-hover-color, hsl(var(--foreground, 240 10% 3.9%))); }
   /* Greyed, but still reachable: a filtered-away section must stay in the alphabet. */
-  button.disabled { opacity: var(--alphabet-index-disabled-opacity, .45); }
+  button.disabled { opacity: var(--fast-group-scroll-disabled-opacity, .45); }
   button.disabled:not(.active) { cursor: default; }
   /* Raised above its siblings: the marker can be taller and wider than its own row, and
      later buttons would otherwise paint over it. */
-  button.active { z-index: 1; color: var(--alphabet-index-active-color, hsl(var(--primary-foreground, 0 0% 98%))); font-weight: 700; }
+  button.active { z-index: 1; color: var(--fast-group-scroll-active-color, hsl(var(--primary-foreground, 0 0% 98%))); font-weight: 700; }
   .label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Every label reserves the marker's horizontal metrics, so the rail keeps a constant
      width as the selection moves. Only the active one is actually painted. */
-  .index-bar:not(.custom-letter) .label { display: grid; box-sizing: border-box; min-width: var(--alphabet-index-active-size, 1.15rem); place-items: center; padding-inline: .3rem; }
+  .index-bar:not(.custom-letter) .label { display: grid; box-sizing: border-box; min-width: var(--fast-group-scroll-active-size, 1.15rem); place-items: center; padding-inline: .3rem; }
   /* The marker hugs its own text, so it is a circle for a letter and a pill for a word. */
-  .index-bar:not(.custom-letter) button.active .label { min-height: var(--alphabet-index-active-size, 1.15rem); border: var(--alphabet-index-active-border, 0 solid transparent); border-radius: var(--alphabet-index-active-radius, 9999px); background: var(--alphabet-index-active-background, hsl(var(--primary, 240 5.9% 10%))); }
+  .index-bar:not(.custom-letter) button.active .label { min-height: var(--fast-group-scroll-active-size, 1.15rem); border: var(--fast-group-scroll-active-border, 0 solid transparent); border-radius: var(--fast-group-scroll-active-radius, 9999px); background: var(--fast-group-scroll-active-background, hsl(var(--primary, 240 5.9% 10%))); }
   button:focus-visible { border-radius: .25rem; box-shadow: 0 0 0 2px hsl(var(--ring, 240 5% 64.9%)); }
   /* Stands in for a letter whose label was thinned out; the row is still fully interactive. */
   .tick { width: 3px; height: 3px; border-radius: 9999px; background: currentColor; opacity: .55; }
   /* Cleared past the rail and the scroll track, so it floats over the list only. */
-  .bubble { position: absolute; z-index: 4; right: calc(var(--alphabet-index-rail-width, 1.75rem) + var(--alphabet-index-rail-gap, .25rem) + 1.25rem); display: grid; width: auto; min-width: var(--alphabet-index-bubble-size, 3.5rem); max-width: 60%; height: var(--alphabet-index-bubble-size, 3.5rem); place-items: center; padding-inline: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; translate: 0 -50%; border-radius: var(--alphabet-index-bubble-radius, 1rem); background: var(--alphabet-index-bubble-background, hsl(var(--primary, 240 5.9% 10%))); color: var(--alphabet-index-bubble-color, hsl(var(--primary-foreground, 0 0% 98%))); box-shadow: 0 8px 24px hsl(240 10% 3.9% / .2); font-size: var(--alphabet-index-bubble-font-size, 1.5rem); font-weight: 700; pointer-events: none; }
+  .bubble { position: absolute; z-index: 4; right: calc(var(--fast-group-scroll-rail-width, 1.75rem) + var(--fast-group-scroll-rail-gap, .25rem) + 1.25rem); display: grid; width: auto; min-width: var(--fast-group-scroll-bubble-size, 3.5rem); max-width: 60%; height: var(--fast-group-scroll-bubble-size, 3.5rem); place-items: center; padding-inline: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; translate: 0 -50%; border-radius: var(--fast-group-scroll-bubble-radius, 1rem); background: var(--fast-group-scroll-bubble-background, hsl(var(--primary, 240 5.9% 10%))); color: var(--fast-group-scroll-bubble-color, hsl(var(--primary-foreground, 0 0% 98%))); box-shadow: 0 8px 24px hsl(240 10% 3.9% / .2); font-size: var(--fast-group-scroll-bubble-font-size, 1.5rem); font-weight: 700; pointer-events: none; }
   .announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) { .index-bar, button { transition: none; } }
 </style>

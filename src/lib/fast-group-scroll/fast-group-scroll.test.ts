@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
-import Fixture from './alphabet-index.test.svelte';
+import Fixture from './fast-group-scroll.test.svelte';
 
-describe('AlphabetIndex', () => {
+describe('FastGroupScroll', () => {
   it('renders grouped items and accessible index controls', () => {
     render(Fixture);
     expect(screen.getByText('Ada')).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Alphabetical index' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Section index' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Jump to G' })).toBeInTheDocument();
   });
 

@@ -1,18 +1,18 @@
 {
-  "name": "shadcn-svelte-alphabet-index",
+  "name": "fast-group-scroll-shadcn-svelte",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "An accessible, draggable alphabet index component for Svelte 5 and shadcn-svelte.",
-  "keywords": ["svelte", "sveltekit", "shadcn-svelte", "alphabet-index", "fast-scroll", "contacts"],
+  "description": "An accessible, draggable fast scroller for long grouped lists, for Svelte 5 and shadcn-svelte.",
+  "keywords": ["svelte", "sveltekit", "shadcn-svelte", "fast-group-scroll", "fast-scroll", "contacts"],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/prathje/alphabet-fast-scroll-example.git"
+    "url": "git+https://github.com/prathje/fast-group-scroll-shadcn-svelte.git"
   },
-  "homepage": "https://prathje.github.io/alphabet-fast-scroll-example/",
+  "homepage": "https://prathje.github.io/fast-group-scroll-shadcn-svelte/",
   "bugs": {
-    "url": "https://github.com/prathje/alphabet-fast-scroll-example/issues"
+    "url": "https://github.com/prathje/fast-group-scroll-shadcn-svelte/issues"
   },
   "engines": {
     "node": ">=20.19"

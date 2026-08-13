@@ -1,11 +1,12 @@
-# shadcn-svelte Alphabet Index
+# shadcn-svelte Fast Group Scroll
 
-An accessible A–Z fast-scroller for Svelte 5 and SvelteKit, designed to be copied into a
-shadcn-svelte project.
+An accessible fast scroller for long grouped lists in Svelte 5 and SvelteKit — A–Z out of
+the box, or grouped by whatever you like. Designed to be copied into a shadcn-svelte
+project.
 
-**[Live demo and documentation →](https://prathje.github.io/alphabet-fast-scroll-example/)**
+**[Live demo and documentation →](https://prathje.github.io/fast-group-scroll-shadcn-svelte/)**
 
-[![CI](https://github.com/prathje/alphabet-fast-scroll-example/actions/workflows/ci.yml/badge.svg)](https://github.com/prathje/alphabet-fast-scroll-example/actions/workflows/ci.yml)
+[![CI](https://github.com/prathje/fast-group-scroll-shadcn-svelte/actions/workflows/ci.yml/badge.svg)](https://github.com/prathje/fast-group-scroll-shadcn-svelte/actions/workflows/ci.yml)
 
 > [!NOTE]
 > **This component was vibe coded.** It has tests, and its layout behaviour was checked by
@@ -31,17 +32,17 @@ This is not published to npm — it is a copy-in component, the way shadcn-svelt
 usually are. Either install it from the registry hosted alongside the demo:
 
 ```bash
-npx shadcn-svelte@latest add https://prathje.github.io/alphabet-fast-scroll-example/r/alphabet-index.json
+npx shadcn-svelte@latest add https://prathje.github.io/fast-group-scroll-shadcn-svelte/r/fast-group-scroll.json
 ```
 
-…or copy the three files in `src/lib/alphabet-index/` into
-`$lib/components/ui/alphabet-index/`. There is no dependency beyond Svelte 5 itself.
+…or copy the three files in `src/lib/fast-group-scroll/` into
+`$lib/components/ui/fast-group-scroll/`. There is no dependency beyond Svelte 5 itself.
 
 ## Usage
 
 ```svelte
 <script lang="ts">
-  import AlphabetIndex from '$lib/components/ui/alphabet-index/alphabet-index.svelte';
+  import FastGroupScroll from '$lib/components/ui/fast-group-scroll/fast-group-scroll.svelte';
 
   const contacts = [
     { id: 1, name: 'Ada Lovelace' },
@@ -49,7 +50,7 @@ npx shadcn-svelte@latest add https://prathje.github.io/alphabet-fast-scroll-exam
   ];
 </script>
 
-<AlphabetIndex
+<FastGroupScroll
   items={contacts}
   getKey={(contact) => contact.id}
   getLabel={(contact) => contact.name}
@@ -59,7 +60,7 @@ npx shadcn-svelte@latest add https://prathje.github.io/alphabet-fast-scroll-exam
   {#snippet item(contact)}
     <span>{contact.name}</span>
   {/snippet}
-</AlphabetIndex>
+</FastGroupScroll>
 ```
 
 ## API
@@ -69,9 +70,9 @@ npx shadcn-svelte@latest add https://prathje.github.io/alphabet-fast-scroll-exam
 | `items` | `T[]` | required | Items to sort and group. |
 | `getKey` | `(item: T) => string \| number` | required | Stable keyed-each identity. |
 | `getLabel` | `(item: T) => string` | required | Text used for sorting and grouping. |
-| `item` | `Snippet<[T, AlphabetItemContext]>` | required | Row renderer, given `{ selected, disabled, index }`. |
-| `heading` | `Snippet<[AlphabetHeadingContext<T>]>` | — | Section heading renderer, given `{ label, items, index }`. |
-| `letter` | `Snippet<[AlphabetLetterContext]>` | — | Renders an index letter, replacing the default marker. |
+| `item` | `Snippet<[T, FastGroupScrollItemContext]>` | required | Row renderer, given `{ selected, disabled, index }`. |
+| `heading` | `Snippet<[FastGroupScrollHeadingContext<T>]>` | — | Section heading renderer, given `{ label, items, index }`. |
+| `letter` | `Snippet<[FastGroupScrollLetterContext]>` | — | Renders an index letter, replacing the default marker. |
 | `locale` | `string \| string[]` | browser locale | Passed to `Intl.Collator` and case conversion. |
 | `grouping` | `GroupOptions<T>` | `{}` | Bucketing and section order — see below. |
 | `height` | `string` | `32rem` | Component height. |
@@ -79,11 +80,11 @@ npx shadcn-svelte@latest add https://prathje.github.io/alphabet-fast-scroll-exam
 | `filter` | `(item: T) => boolean` | — | Hides non-matching items; see below. |
 | `disabled` | `(item: T) => boolean` | — | Renders an item greyed and unselectable. |
 | `selectionMode` | `'none' \| 'single' \| 'multiple'` | `none` | Turns the list into a listbox. |
-| `selected` | `AlphabetItemKey[]` | `[]` | Bindable selected keys, an array in both modes. |
+| `selected` | `FastGroupScrollItemKey[]` | `[]` | Bindable selected keys, an array in both modes. |
 | `onSelectionChange` | `(keys, items) => void` | — | Fired after a selection change. |
 | `onItemClick` | `(item, event) => void` | — | Makes rows activatable; fires on click, Enter and Space. |
 | `class` | `string` | empty | Additional root class. |
-| `indexLabel` | `string` | `Alphabetical index` | Accessible navigation label. |
+| `indexLabel` | `string` | `Section index` | Accessible navigation label. |
 | `scrollBehavior` | `ScrollBehavior` | `auto` | Behavior for click and keyboard jumps. Downgraded to `auto` under `prefers-reduced-motion`. |
 | `onActiveChange` | `(label: string) => void` | — | Called when the active section changes. |
 
@@ -108,10 +109,10 @@ Every part of that is a default you can replace through `grouping`:
 
 ```svelte
 <!-- Merge Ø into O, and give numbers their own bucket at the end -->
-<AlphabetIndex {items} {getKey} {getLabel} grouping={{ sectionMap: { 'Ø': 'O' }, otherLabel: '0-9' }} />
+<FastGroupScroll {items} {getKey} {getLabel} grouping={{ sectionMap: { 'Ø': 'O' }, otherLabel: '0-9' }} />
 
 <!-- Bucket by something else entirely -->
-<AlphabetIndex
+<FastGroupScroll
   {items}
   {getKey}
   {getLabel}
@@ -136,12 +137,12 @@ empties stays in the rail, greyed and `aria-disabled`, and will not scroll anywh
 
 <input bind:value={query} placeholder="Filter names…" />
 
-<AlphabetIndex
+<FastGroupScroll
   {items}
   {getKey}
   {getLabel}
   filter={(contact) => contact.name.toLowerCase().includes(query.toLowerCase())}
->…</AlphabetIndex>
+>…</FastGroupScroll>
 ```
 
 `disabled` is the other half: those rows stay visible but cannot be selected or
@@ -159,11 +160,11 @@ bindable and always an array, including in `single` mode.
   let picked = $state([]);
 </script>
 
-<AlphabetIndex {items} {getKey} {getLabel} selectionMode="multiple" bind:selected={picked}>
+<FastGroupScroll {items} {getKey} {getLabel} selectionMode="multiple" bind:selected={picked}>
   {#snippet item(contact, { selected, disabled })}
     <span class:done={selected}>{contact.name}</span>
   {/snippet}
-</AlphabetIndex>
+</FastGroupScroll>
 ```
 
 Use `onItemClick` on its own when rows should be actionable without being selectable —
@@ -178,45 +179,45 @@ set it on the component or on any ancestor:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `--alphabet-index-rail-width` | `1.75rem` | Minimum rail width; it grows to fit longer labels. |
-| `--alphabet-index-rail-max-width` | `40%` | Width at which labels start to ellipsize. |
-| `--alphabet-index-rail-gap` | `.25rem` | Gap either side of the rail. |
-| `--alphabet-index-rail-radius` | `9999px` | Shape of the rail's drag tint. |
-| `--alphabet-index-drag-background` | `--muted` | Rail tint while dragging. |
-| `--alphabet-index-letter-color` | `--muted-foreground` | Inactive letters. |
-| `--alphabet-index-letter-hover-color` | `--foreground` | Hovered letter. |
-| `--alphabet-index-active-background` | `--primary` | Fill of the active marker. |
-| `--alphabet-index-active-color` | `--primary-foreground` | Active letter's text. |
-| `--alphabet-index-active-border` | `0 solid transparent` | Border shorthand for the marker. |
-| `--alphabet-index-active-size` | `1.15rem` | Minimum marker size; it grows around longer labels. |
-| `--alphabet-index-active-radius` | `9999px` | Marker shape. |
-| `--alphabet-index-bubble-size` | `3.5rem` | Minimum size of the drag bubble. |
-| `--alphabet-index-bubble-radius` | `1rem` | Drag bubble shape. |
-| `--alphabet-index-bubble-background` | `--primary` | Drag bubble fill. |
-| `--alphabet-index-bubble-color` | `--primary-foreground` | Drag bubble text. |
-| `--alphabet-index-bubble-font-size` | `1.5rem` | Drag bubble text size. |
-| `--alphabet-index-heading-background` | `--muted` | Sticky section heading fill. |
-| `--alphabet-index-heading-color` | inherited | Section heading text. |
-| `--alphabet-index-heading-padding` | `.5rem 1rem` | Section heading padding. |
-| `--alphabet-index-heading-font-size` | `.75rem` | Section heading text size. |
-| `--alphabet-index-row-padding-block` | `.75rem` | Row height. |
-| `--alphabet-index-row-padding-inline` | `1rem` | Row inset. |
-| `--alphabet-index-row-font-size` | `.875rem` | Row text size. |
-| `--alphabet-index-row-border-color` | `--border` | Row separator colour. |
-| `--alphabet-index-row-separator-inset` | `0` | Inset of the separator, as `inset-inline`. `0` aligns it with the heading rule; one value insets both ends; two values inset each end, so `3.6rem 0` gives an iOS-style rule that starts at the text and runs to the edge. |
-| `--alphabet-index-row-hover-background` | `--muted` | Hovered selectable row. |
-| `--alphabet-index-row-selected-background` | `--accent` | Selected row. |
-| `--alphabet-index-disabled-opacity` | `.45` | Disabled rows and greyed letters. |
+| `--fast-group-scroll-rail-width` | `1.75rem` | Minimum rail width; it grows to fit longer labels. |
+| `--fast-group-scroll-rail-max-width` | `40%` | Width at which labels start to ellipsize. |
+| `--fast-group-scroll-rail-gap` | `.25rem` | Gap either side of the rail. |
+| `--fast-group-scroll-rail-radius` | `9999px` | Shape of the rail's drag tint. |
+| `--fast-group-scroll-drag-background` | `--muted` | Rail tint while dragging. |
+| `--fast-group-scroll-letter-color` | `--muted-foreground` | Inactive letters. |
+| `--fast-group-scroll-letter-hover-color` | `--foreground` | Hovered letter. |
+| `--fast-group-scroll-active-background` | `--primary` | Fill of the active marker. |
+| `--fast-group-scroll-active-color` | `--primary-foreground` | Active letter's text. |
+| `--fast-group-scroll-active-border` | `0 solid transparent` | Border shorthand for the marker. |
+| `--fast-group-scroll-active-size` | `1.15rem` | Minimum marker size; it grows around longer labels. |
+| `--fast-group-scroll-active-radius` | `9999px` | Marker shape. |
+| `--fast-group-scroll-bubble-size` | `3.5rem` | Minimum size of the drag bubble. |
+| `--fast-group-scroll-bubble-radius` | `1rem` | Drag bubble shape. |
+| `--fast-group-scroll-bubble-background` | `--primary` | Drag bubble fill. |
+| `--fast-group-scroll-bubble-color` | `--primary-foreground` | Drag bubble text. |
+| `--fast-group-scroll-bubble-font-size` | `1.5rem` | Drag bubble text size. |
+| `--fast-group-scroll-heading-background` | `--muted` | Sticky section heading fill. |
+| `--fast-group-scroll-heading-color` | inherited | Section heading text. |
+| `--fast-group-scroll-heading-padding` | `.5rem 1rem` | Section heading padding. |
+| `--fast-group-scroll-heading-font-size` | `.75rem` | Section heading text size. |
+| `--fast-group-scroll-row-padding-block` | `.75rem` | Row height. |
+| `--fast-group-scroll-row-padding-inline` | `1rem` | Row inset. |
+| `--fast-group-scroll-row-font-size` | `.875rem` | Row text size. |
+| `--fast-group-scroll-row-border-color` | `--border` | Row separator colour. |
+| `--fast-group-scroll-row-separator-inset` | `0` | Inset of the separator, as `inset-inline`. `0` aligns it with the heading rule; one value insets both ends; two values inset each end, so `3.6rem 0` gives an iOS-style rule that starts at the text and runs to the edge. |
+| `--fast-group-scroll-row-hover-background` | `--muted` | Hovered selectable row. |
+| `--fast-group-scroll-row-selected-background` | `--accent` | Selected row. |
+| `--fast-group-scroll-disabled-opacity` | `.45` | Disabled rows and greyed letters. |
 
 A ring instead of a filled marker, for example:
 
 ```svelte
 <div style="
-  --alphabet-index-active-background: transparent;
-  --alphabet-index-active-border: 1.5px solid hsl(258 90% 55%);
-  --alphabet-index-active-color: hsl(258 90% 45%);
+  --fast-group-scroll-active-background: transparent;
+  --fast-group-scroll-active-border: 1.5px solid hsl(258 90% 55%);
+  --fast-group-scroll-active-color: hsl(258 90% 45%);
 ">
-  <AlphabetIndex {items} {getKey} {getLabel}>…</AlphabetIndex>
+  <FastGroupScroll {items} {getKey} {getLabel}>…</FastGroupScroll>
 </div>
 ```
 
@@ -251,7 +252,7 @@ npm test         # vitest
 npm run build    # static site into build/, registry item into registry/ and static/r/
 ```
 
-`registry/alphabet-index.json` is generated from the component source during the build,
+`registry/fast-group-scroll.json` is generated from the component source during the build,
 which keeps what people install from drifting away from what the tests run against. CI
 fails if the committed copy is out of date.
 
@@ -266,7 +267,7 @@ push to `main`. It needs Pages enabled once, under **Settings → Pages → Buil
 deployment → Source: GitHub Actions**. The workflow passes the repository name in as
 `BASE_PATH`, so the site works from `/<repo>` without any local configuration.
 
-The registry item is served from the same deployment at `/r/alphabet-index.json`, which is
+The registry item is served from the same deployment at `/r/fast-group-scroll.json`, which is
 the URL in the install command above.
 
 ## License

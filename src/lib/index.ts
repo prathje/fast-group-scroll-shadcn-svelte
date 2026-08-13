@@ -1,8 +1,8 @@
-export { default as AlphabetIndex } from './alphabet-index/alphabet-index.svelte';
-export { groupItems, sectionLabel, DEFAULT_OTHER_LABEL } from './alphabet-index/group.js';
+export { default as FastGroupScroll } from './fast-group-scroll/fast-group-scroll.svelte';
+export { groupItems, sectionLabel, DEFAULT_OTHER_LABEL } from './fast-group-scroll/group.js';
 export type {
-  AlphabetIndexProps,
-  AlphabetSection,
+  FastGroupScrollProps,
+  FastGroupScrollSection,
   GroupOptions,
   SectionLabelOptions
-} from './alphabet-index/types.js';
+} from './fast-group-scroll/types.js';

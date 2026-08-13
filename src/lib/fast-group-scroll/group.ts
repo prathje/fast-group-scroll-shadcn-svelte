@@ -1,4 +1,4 @@
-import type { AlphabetSection, GroupOptions, SectionLabelOptions } from './types.js';
+import type { FastGroupScrollSection, GroupOptions, SectionLabelOptions } from './types.js';
 
 export const DEFAULT_OTHER_LABEL = '#';
 
@@ -31,7 +31,7 @@ export function groupItems<T>(
   items: T[],
   getLabel: (item: T) => string,
   options: GroupOptions<T> = {}
-): AlphabetSection<T>[] {
+): FastGroupScrollSection<T>[] {
   const {
     locale,
     getSection,

@@ -1,27 +1,27 @@
 import type { Snippet } from 'svelte';
 
-export type AlphabetSection<T> = {
+export type FastGroupScrollSection<T> = {
   label: string;
   items: T[];
 };
 
-export type AlphabetItemKey = string | number;
+export type FastGroupScrollItemKey = string | number;
 
-export type AlphabetSelectionMode = 'none' | 'single' | 'multiple';
+export type FastGroupScrollSelectionMode = 'none' | 'single' | 'multiple';
 
-export type AlphabetItemContext = {
+export type FastGroupScrollItemContext = {
   selected: boolean;
   disabled: boolean;
   index: number;
 };
 
-export type AlphabetHeadingContext<T> = {
+export type FastGroupScrollHeadingContext<T> = {
   label: string;
   items: T[];
   index: number;
 };
 
-export type AlphabetLetterContext = {
+export type FastGroupScrollLetterContext = {
   label: string;
   active: boolean;
   index: number;
@@ -50,11 +50,11 @@ export type GroupOptions<T> = SectionLabelOptions & {
   sectionOrder?: string[];
 };
 
-export type AlphabetIndexProps<T> = {
+export type FastGroupScrollProps<T> = {
   items: T[];
-  getKey: (item: T) => AlphabetItemKey;
+  getKey: (item: T) => FastGroupScrollItemKey;
   getLabel: (item: T) => string;
-  item: Snippet<[T, AlphabetItemContext]>;
+  item: Snippet<[T, FastGroupScrollItemContext]>;
   /**
    * Hides items that fail the predicate. They still count towards the alphabet, so a
    * section emptied by a search stays in the rail and greys out instead of vanishing.
@@ -63,10 +63,10 @@ export type AlphabetIndexProps<T> = {
   /** Marks an item as visible but not selectable. */
   disabled?: (item: T) => boolean;
   /** `none` renders a plain list; `single` and `multiple` turn it into a listbox. */
-  selectionMode?: AlphabetSelectionMode;
+  selectionMode?: FastGroupScrollSelectionMode;
   /** Selected keys, bindable. Always an array, including in `single` mode. */
-  selected?: AlphabetItemKey[];
-  onSelectionChange?: (keys: AlphabetItemKey[], items: T[]) => void;
+  selected?: FastGroupScrollItemKey[];
+  onSelectionChange?: (keys: FastGroupScrollItemKey[], items: T[]) => void;
   /**
    * Fires when a row is activated by click, Enter or Space. On its own it makes rows
    * interactive without any selection; alongside `selectionMode` it fires after the toggle.
@@ -74,9 +74,9 @@ export type AlphabetIndexProps<T> = {
    */
   onItemClick?: (item: T, event: MouseEvent | KeyboardEvent) => void;
   /** Renders a section heading's contents. Phrasing content only — it stays inside the `h2`. */
-  heading?: Snippet<[AlphabetHeadingContext<T>]>;
+  heading?: Snippet<[FastGroupScrollHeadingContext<T>]>;
   /** Renders an index letter. Replaces the default marker, so style the active state yourself. */
-  letter?: Snippet<[AlphabetLetterContext]>;
+  letter?: Snippet<[FastGroupScrollLetterContext]>;
   locale?: string | string[];
   /** Controls how items are bucketed into sections and how those sections are ordered. */
   grouping?: Omit<GroupOptions<T>, 'locale'>;

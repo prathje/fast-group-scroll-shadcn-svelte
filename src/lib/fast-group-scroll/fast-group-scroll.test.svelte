@@ -1,6 +1,6 @@
 <script lang="ts">
-  import AlphabetIndex from './alphabet-index.svelte';
-  import type { AlphabetIndexProps } from './types.js';
+  import FastGroupScroll from './fast-group-scroll.svelte';
+  import type { FastGroupScrollProps } from './types.js';
 
   type Entry = { id: number; name: string };
 
@@ -14,7 +14,7 @@
     onSelectionChange,
     onItemClick
   }: Pick<
-    AlphabetIndexProps<Entry>,
+    FastGroupScrollProps<Entry>,
     | 'grouping'
     | 'showScrollbar'
     | 'filter'
@@ -32,7 +32,7 @@
   ];
 </script>
 
-<AlphabetIndex
+<FastGroupScroll
   {items}
   {grouping}
   {showScrollbar}
@@ -48,4 +48,4 @@
   {#snippet item(entry, { selected: isSelected })}
     <span>{entry.name}{isSelected ? ' ✓' : ''}</span>
   {/snippet}
-</AlphabetIndex>
+</FastGroupScroll>
