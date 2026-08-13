@@ -1,0 +1,17 @@
+node_modules
+.svelte-kit
+build
+dist
+coverage
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Generated from src by scripts/build-registry.js; the reviewable copy is registry/.
+static/r/
+
+# Local AI-tool scratch directories
+.agents
+.codex
+.claude

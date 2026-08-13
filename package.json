@@ -1,0 +1,45 @@
+{
+  "name": "shadcn-svelte-alphabet-index",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "An accessible, draggable alphabet index component for Svelte 5 and shadcn-svelte.",
+  "keywords": ["svelte", "sveltekit", "shadcn-svelte", "alphabet-index", "fast-scroll", "contacts"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/prathje/alphabet-fast-scroll-example.git"
+  },
+  "homepage": "https://prathje.github.io/alphabet-fast-scroll-example/",
+  "bugs": {
+    "url": "https://github.com/prathje/alphabet-fast-scroll-example/issues"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "npm run registry:build && vite dev",
+    "build": "npm run registry:build && vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "registry:build": "node scripts/build-registry.js"
+  },
+  "peerDependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^3.0.10",
+    "@sveltejs/kit": "^2.70.2",
+    "@sveltejs/vite-plugin-svelte": "^6.2.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/svelte": "^5.2.9",
+    "jsdom": "^29.0.0",
+    "svelte": "^5.56.9",
+    "svelte-check": "^4.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2",
+    "vitest": "^4.1.0"
+  }
+}
