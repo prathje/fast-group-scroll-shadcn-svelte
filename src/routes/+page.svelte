@@ -17,7 +17,7 @@
   const getLabel = (contact: { name: string }) => contact.name;
 
   // Ø is a letter in its own right, so it only merges into O because this says so.
-  const merged = { sectionMap: { Ø: 'O' } };
+  const merged = { groupMap: { Ø: 'O' } };
 
   const staff = [
     { id: 1, name: 'Ada Lovelace', team: 'Research' },
@@ -118,8 +118,8 @@
   {getKey}
   {getLabel}
   grouping={{
-    getSection: (person) => person.team,
-    sectionOrder: ['Research', 'Platform']
+    getGroup: (person) => person.team,
+    groupOrder: ['Research', 'Platform']
   }}
 >
   {#snippet item(person)}<span>{person.name}</span>{/snippet}
@@ -159,6 +159,7 @@
 
 <FastGroupScroll {items} {getKey} {getLabel} filter={matches}>
   {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
+  {#snippet empty()}No one matches “{query}”.{/snippet}
 </FastGroupScroll>`,
 
     single: `<script>
@@ -215,31 +216,35 @@
     ['getKey', '(item: T) => string | number', 'required', 'Stable keyed-each identity.'],
     ['getLabel', '(item: T) => string', 'required', 'Text used for sorting and grouping.'],
     ['item', 'Snippet<[T, ItemContext]>', 'required', 'Row renderer, given { selected, disabled, index }.'],
-    ['heading', 'Snippet<[HeadingContext<T>]>', '—', 'Section heading renderer, given { label, items, index }.'],
+    ['heading', 'Snippet<[HeadingContext<T>]>', '—', 'Group heading renderer, given { label, items, index }.'],
     ['letter', 'Snippet<[LetterContext]>', '—', 'Replaces the default index marker.'],
+    ['empty', 'Snippet', '—', 'Shown in place of the list when the filter matches nothing.'],
     ['locale', 'string | string[]', 'browser', 'Passed to Intl.Collator and case conversion.'],
-    ['grouping', 'GroupOptions<T>', '{}', 'Bucketing and section order.'],
+    ['grouping', 'GroupOptions<T>', '{}', 'Bucketing and group order.'],
     ['height', 'string', '32rem', 'Component height.'],
     ['showScrollbar', 'boolean', 'true', 'Hides the native bar without disabling scrolling.'],
-    ['filter', '(item: T) => boolean', '—', 'Hides non-matching items; the rail keeps its sections.'],
+    ['filter', '(item: T) => boolean', '—', 'Hides non-matching items; the rail keeps its groups.'],
     ['disabled', '(item: T) => boolean', '—', 'Renders an item greyed and unselectable.'],
     ['selectionMode', "'none' | 'single' | 'multiple'", 'none', 'Turns the list into a listbox.'],
     ['selected', 'FastGroupScrollItemKey[]', '[]', 'Bindable selected keys, an array in both modes.'],
     ['onSelectionChange', '(keys, items) => void', '—', 'Fired after a selection change.'],
     ['onItemClick', '(item, event) => void', '—', 'Makes rows activatable; click, Enter and Space.'],
-    ['onActiveChange', '(label: string) => void', '—', 'Called when the active section changes.'],
+    ['onActiveChange', '(label: string) => void', '—', 'Called when the active group changes.'],
     ['scrollBehavior', 'ScrollBehavior', 'auto', 'Downgraded to auto under prefers-reduced-motion.'],
-    ['indexLabel', 'string', 'Section index', 'Accessible navigation label.'],
-    ['class', 'string', 'empty', 'Additional root class.']
+    ['indexLabel', 'string', 'Group index', 'Accessible name for the index rail.'],
+    ['listLabel', 'string', 'Grouped list', 'Accessible name for the list, when it is a listbox.'],
+    ['jumpLabel', '(label) => string', 'Jump to {label}', 'Accessible name for one rail button.'],
+    ['jumpAnnouncement', '(label) => string', 'Group {label}', 'What the live region says after a jump.'],
+    ['class', 'string', 'empty', 'Additional root class. Other attributes land on the root too.']
   ];
 
   const groupingOptions = [
-    ['foldDiacritics', 'true', 'When false, ábel gets its own Á section.'],
-    ['groupDigits', 'true', 'When false, digits get one section each.'],
-    ['otherLabel', '#', 'Label of the catch-all section, always sorted last.'],
-    ['sectionMap', '—', 'Remaps computed labels, as a record or a function.'],
-    ['getSection', '—', 'Replaces the first-letter rule outright.'],
-    ['sectionOrder', '—', 'These sections lead; the rest follow in locale order.']
+    ['foldDiacritics', 'true', 'When false, ábel gets its own Á group.'],
+    ['groupDigits', 'true', 'When false, digits get one group each.'],
+    ['otherLabel', '#', 'Label of the catch-all group, always sorted last.'],
+    ['groupMap', '—', 'Remaps computed labels, as a record or a function.'],
+    ['getGroup', '—', 'Replaces the first-letter rule outright.'],
+    ['groupOrder', '—', 'These groups lead; the rest follow in locale order.']
   ];
 
   const variables = [
@@ -260,10 +265,10 @@
     ['--fast-group-scroll-bubble-background', '--primary', 'Drag bubble fill.'],
     ['--fast-group-scroll-bubble-color', '--primary-foreground', 'Drag bubble text.'],
     ['--fast-group-scroll-bubble-font-size', '1.5rem', 'Drag bubble text size.'],
-    ['--fast-group-scroll-heading-background', '--muted', 'Sticky section heading fill.'],
-    ['--fast-group-scroll-heading-color', 'inherited', 'Section heading text.'],
-    ['--fast-group-scroll-heading-padding', '.5rem 1rem', 'Section heading padding.'],
-    ['--fast-group-scroll-heading-font-size', '.75rem', 'Section heading text size.'],
+    ['--fast-group-scroll-heading-background', '--muted', 'Sticky group heading fill.'],
+    ['--fast-group-scroll-heading-color', 'inherited', 'Group heading text.'],
+    ['--fast-group-scroll-heading-padding', '.5rem 1rem', 'Group heading padding.'],
+    ['--fast-group-scroll-heading-font-size', '.75rem', 'Group heading text size.'],
     ['--fast-group-scroll-row-padding-block', '.75rem', 'Row height.'],
     ['--fast-group-scroll-row-padding-inline', '1rem', 'Row inset.'],
     ['--fast-group-scroll-row-font-size', '.875rem', 'Row text size.'],
@@ -416,13 +421,13 @@
 
       <Example title="Grouped by team" code={sources.team}>
         {#snippet description()}
-          <code>getSection</code> buckets by any field; <code>sectionOrder</code> fixes the order.
+          <code>getGroup</code> buckets by any field; <code>groupOrder</code> fixes the order.
         {/snippet}
         <FastGroupScroll
           items={staff}
           {getKey}
           {getLabel}
-          grouping={{ getSection: (person) => person.team, sectionOrder: ['Research', 'Platform'] }}
+          grouping={{ getGroup: (person) => person.team, groupOrder: ['Research', 'Platform'] }}
           height="22rem"
         >
           {#snippet item(person)}<span>{person.name}</span>{/snippet}
@@ -431,7 +436,7 @@
 
       <Example title="Custom heading" code={sources.heading}>
         {#snippet description()}
-          A <code>heading</code> snippet gets the label and that section's items.
+          A <code>heading</code> snippet gets the label and that group's items.
         {/snippet}
         <div
           style="
@@ -481,8 +486,9 @@
 
       <Example title="Search" code={sources.search}>
         {#snippet description()}
-          Your search box, the component's <code>filter</code>. Emptied sections stay in the rail
-          and grey out instead of the alphabet jumping around.
+          Your search box, the component's <code>filter</code>. Emptied groups stay in the rail
+          and grey out instead of the alphabet jumping around. Search for something absent
+          to see the <code>empty</code> snippet.
         {/snippet}
         <input class="search" type="search" placeholder="Filter names…" bind:value={query} />
         <FastGroupScroll
@@ -494,6 +500,7 @@
           height="19rem"
         >
           {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
+          {#snippet empty()}No one matches “{query}”.{/snippet}
         </FastGroupScroll>
       </Example>
 
@@ -597,7 +604,7 @@
 
     <h3>Grouping options</h3>
     <p class="note">
-      Passed as <code>grouping</code>. By default an item lands in the section of its first letter,
+      Passed as <code>grouping</code>. By default an item lands in the group of its first letter,
       uppercased for the locale, with combining marks folded away — so <code>ábel</code> sits under
       <code>A</code>. Anything with no usable leading letter falls into <code>#</code>, which always
       sorts last.
@@ -652,7 +659,7 @@
         Every row renders — there is no windowing. Fine for the few thousand rows a contact list
         reaches, but a much larger list will want virtualisation.
       </li>
-      <li>Section headings render as <code>&lt;h2&gt;</code>, which is not configurable yet.</li>
+      <li>Group headings render as <code>&lt;h2&gt;</code>, which is not configurable yet.</li>
       <li>Vibe coded, and not yet used in production.</li>
     </ul>
   </section>

@@ -10,6 +10,7 @@
     item,
     heading: headingSnippet,
     letter: letterSnippet,
+    empty: emptySnippet,
     locale,
     grouping,
     filter,
@@ -21,9 +22,13 @@
     height = '32rem',
     showScrollbar = true,
     class: className = '',
-    indexLabel = 'Section index',
+    indexLabel = 'Group index',
+    listLabel = 'Grouped list',
+    jumpLabel = (label: string) => `Jump to ${label}`,
+    jumpAnnouncement = (label: string) => `Group ${label}`,
     scrollBehavior = 'auto',
-    onActiveChange
+    onActiveChange,
+    ...rest
   }: FastGroupScrollProps<T> = $props();
 
   const uid = $props.id();
@@ -36,12 +41,16 @@
   let dragging = $state(false);
   let bubbleTop = $state(0);
   let bubbleRight = $state(0);
-  let sectionNodes = new Map<string, HTMLElement>();
+  let groupNodes = new Map<string, HTMLElement>();
   let frame = 0;
   // Measured once per drag: the bar's content box, plus the origin the bubble is positioned against.
   let track = { top: 0, height: 1, rootTop: 0 };
   let railHeight = $state(0);
   let optionFocus = $state(0);
+  // Set by an explicit jump and held until the scroll it triggered has settled, so the
+  // scroll handler cannot overwrite the letter the user just asked for.
+  let pinned = $state('');
+  let pinTimer: ReturnType<typeof setTimeout>;
 
   // Smallest row that still fits a legible glyph; below this, labels are thinned out.
   const MIN_LABELLED_ROW = 14;
@@ -52,12 +61,12 @@
   const selectedKeys = $derived(new Set(selected));
 
   // Grouped from the unfiltered items, so the rail keeps a stable alphabet while a
-  // search narrows the list. Each section then reports what survived the filter.
-  const sections = $derived(
-    groupItems(items, getLabel, { locale, ...grouping }).map((section) => {
-      const visible = filter ? section.items.filter(filter) : section.items;
+  // search narrows the list. Each group then reports what survived the filter.
+  const groups = $derived(
+    groupItems(items, getLabel, { locale, ...grouping }).map((group) => {
+      const visible = filter ? group.items.filter(filter) : group.items;
       return {
-        label: section.label,
+        label: group.label,
         items: visible,
         empty: visible.length === 0,
         // Nothing here to act on: filtered away entirely, or every survivor disabled.
@@ -65,11 +74,15 @@
       };
     })
   );
-  const filled = $derived(sections.filter((section) => !section.empty));
-  const letters = $derived(sections.map((section) => section.label));
-  const visibleItems = $derived(filled.flatMap((section) => section.items));
+  const filled = $derived(groups.filter((group) => !group.empty));
+  const letters = $derived(groups.map((group) => group.label));
+  const visibleItems = $derived(filled.flatMap((group) => group.items));
   // Built once per change; looking each row up with indexOf would be quadratic.
   const optionIndex = $derived(new Map(visibleItems.map((entry, index) => [getKey(entry), index])));
+  // A filter can strip out the row that held the roving tab stop. Clamping here rather than
+  // writing back to `optionFocus` keeps the listbox reachable by Tab without losing the
+  // original position if the filter is cleared again.
+  const optionTabStop = $derived(Math.min(optionFocus, Math.max(visibleItems.length - 1, 0)));
   // `active` is only set once the mount effect runs, so fall back to the first
   // letter — otherwise server-rendered markup has no tab stop in the index at all.
   const tabStop = $derived(active || letters[0] || '');
@@ -88,13 +101,16 @@
   }
 
   $effect(() => {
-    // Track the first section that actually has rows, so a search never leaves the
-    // active letter pointing at a section that is no longer rendered.
-    const available = filled.map((section) => section.label);
+    // Track the first group that actually has rows, so a search never leaves the
+    // active letter pointing at a group that is no longer rendered.
+    const available = filled.map((group) => group.label);
     if (available.length && !available.includes(active)) setActive(available[0]);
   });
 
-  $effect(() => () => cancelAnimationFrame(frame));
+  $effect(() => () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(pinTimer);
+  });
 
   $effect(() => {
     if (!indexBar || typeof ResizeObserver === 'undefined') return;
@@ -115,21 +131,44 @@
     return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  async function goTo(label: string, behavior = scrollBehavior) {
-    // A section filtered down to nothing has no rows to scroll to.
-    if (sections.find((section) => section.label === label)?.empty) return;
+  // The last few groups can sit inside the final screenful, so scrolling to them clamps
+  // short of their offsetTop and the scroll handler would immediately pick an earlier
+  // letter. Holding the choice until the scroll settles is what makes those letters land.
+  function releasePin() {
+    clearTimeout(pinTimer);
+    viewport?.removeEventListener('scrollend', releasePin);
+    // The jump's own scroll events have already queued a recompute that would run after
+    // this release and undo the jump. Drop it; a later scroll schedules its own.
+    cancelAnimationFrame(frame);
+    pinned = '';
+  }
 
-    let target = sectionNodes.get(label);
+  function pin(label: string) {
+    pinned = label;
+    clearTimeout(pinTimer);
+    // scrollend is not universal yet, and it never fires when the position did not change.
+    pinTimer = setTimeout(releasePin, 700);
+    viewport?.addEventListener('scrollend', releasePin, { once: true });
+  }
+
+  async function goTo(label: string, behavior = scrollBehavior) {
+    // A group filtered down to nothing has no rows to scroll to.
+    if (groups.find((group) => group.label === label)?.empty) return;
+
+    let target = groupNodes.get(label);
     if (!target) {
-      // Only pay for a tick when the section has not been registered yet.
+      // Only pay for a tick when the group has not been registered yet.
       await tick();
-      target = sectionNodes.get(label);
+      target = groupNodes.get(label);
     }
     if (!target || !viewport) return;
+    pin(label);
     // `.viewport` is the offsetParent, so offsetTop is already the scroll position.
     viewport.scrollTo({ top: target.offsetTop, behavior: reducedMotion() ? 'auto' : behavior });
     setActive(label);
-    announcement = `Section ${label}`;
+    // While dragging, the bubble reports the position; announcing every letter crossed
+    // would queue dozens of messages. pointerEnd announces where the drag finished.
+    if (!dragging) announcement = jumpAnnouncement(label);
   }
 
   function isDisabled(entry: T) {
@@ -161,6 +200,7 @@
   }
 
   function focusOption(index: number) {
+    if (visibleItems.length === 0) return;
     const clamped = Math.min(Math.max(index, 0), visibleItems.length - 1);
     optionFocus = clamped;
     viewport?.querySelector<HTMLElement>(`[data-option="${clamped}"]`)?.focus();
@@ -183,21 +223,30 @@
     activate(entry, event);
   }
 
-  function registerSection(node: HTMLElement, label: string) {
-    // Safe without an `update`: the each block is keyed by label, so a node never changes section.
-    sectionNodes.set(label, node);
-    return { destroy: () => sectionNodes.delete(label) };
+  function registerGroup(node: HTMLElement, label: string) {
+    // Safe without an `update`: the each block is keyed by label, so a node never changes group.
+    groupNodes.set(label, node);
+    return { destroy: () => groupNodes.delete(label) };
   }
 
   function updateActiveFromScroll() {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
-      if (!viewport || dragging) return;
+      if (!viewport || dragging || pinned) return;
+
+      // Everything left in the final screenful shares one scroll position, so the rule
+      // below can never reach past the first of them. At the bottom, credit the last
+      // group instead — otherwise the tail of the index is permanently unreachable.
+      if (viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight <= 1) {
+        setActive(filled.at(-1)?.label ?? '');
+        return;
+      }
+
       const threshold = viewport.scrollTop + 8;
       let current = filled[0]?.label ?? '';
-      for (const section of filled) {
-        const node = sectionNodes.get(section.label);
-        if (node && node.offsetTop <= threshold) current = section.label;
+      for (const group of filled) {
+        const node = groupNodes.get(group.label);
+        if (node && node.offsetTop <= threshold) current = group.label;
         else break;
       }
       setActive(current);
@@ -242,6 +291,7 @@
   function pointerEnd(event: PointerEvent) {
     dragging = false;
     if (indexBar.hasPointerCapture(event.pointerId)) indexBar.releasePointerCapture(event.pointerId);
+    if (active) announcement = jumpAnnouncement(active);
   }
 
   function keydown(event: KeyboardEvent, index: number) {
@@ -253,33 +303,36 @@
     else return;
     event.preventDefault();
     void goTo(letters[next]);
-    indexBar.querySelectorAll<HTMLButtonElement>('button')[next]?.focus();
+    // Scoped to direct children: a `letter` snippet may render its own nested elements.
+    indexBar.querySelectorAll<HTMLButtonElement>(':scope > button')[next]?.focus();
   }
 </script>
 
-<div class={`fast-group-scroll ${className}`} bind:this={root} style:--fast-group-scroll-height={height}>
+<div {...rest} class={['fast-group-scroll', className]} bind:this={root} style:--fast-group-scroll-height={height}>
+  <!-- With nothing to choose from, the listbox role is dropped: it would be an empty
+       listbox, and the `empty` snippet is not an option element. -->
   <div
     class="viewport"
     class:no-scrollbar={!showScrollbar}
     bind:this={viewport}
     onscroll={updateActiveFromScroll}
-    role={selecting ? 'listbox' : undefined}
+    role={selecting && filled.length > 0 ? 'listbox' : undefined}
     aria-multiselectable={selectionMode === 'multiple' ? true : undefined}
-    aria-label={selecting ? indexLabel : undefined}
+    aria-label={selecting && filled.length > 0 ? listLabel : undefined}
     data-testid="viewport"
   >
-    {#each filled as section, index (section.label)}
+    {#each filled as group, index (group.label)}
       <section
-        class="section"
-        use:registerSection={section.label}
+        class="group"
+        use:registerGroup={group.label}
         role={selecting ? 'group' : undefined}
-        aria-labelledby={`${uid}-section-${index}`}
+        aria-labelledby={`${uid}-group-${index}`}
       >
-        <h2 id={`${uid}-section-${index}`} class="heading">
-          {#if headingSnippet}{@render headingSnippet({ label: section.label, items: section.items, index })}{:else}{section.label}{/if}
+        <h2 id={`${uid}-group-${index}`} class="heading">
+          {#if headingSnippet}{@render headingSnippet({ label: group.label, items: group.items, index })}{:else}{group.label}{/if}
         </h2>
         <div class="items">
-          {#each section.items as entry (getKey(entry))}
+          {#each group.items as entry (getKey(entry))}
             {@const key = getKey(entry)}
             {@const flatIndex = optionIndex.get(key) ?? 0}
             {@const isSelected = selectedKeys.has(key)}
@@ -290,7 +343,7 @@
                 class:selectable={!rowDisabled}
                 data-option={flatIndex}
                 role="option"
-                tabindex={flatIndex === optionFocus ? 0 : -1}
+                tabindex={flatIndex === optionTabStop ? 0 : -1}
                 aria-selected={isSelected}
                 aria-disabled={rowDisabled ? 'true' : undefined}
                 onclick={(event) => activate(entry, event)}
@@ -316,6 +369,10 @@
         </div>
       </section>
     {/each}
+
+    {#if filled.length === 0 && emptySnippet}
+      <div class="empty">{@render emptySnippet()}</div>
+    {/if}
   </div>
 
   <nav
@@ -330,13 +387,13 @@
     onpointercancel={pointerEnd}
   >
     {#each letters as label, index (label)}
-      {@const letterDisabled = sections[index].inactive}
+      {@const letterDisabled = groups[index].inactive}
       <button
         type="button"
         class:active={label === active}
         class:disabled={letterDisabled}
         tabindex={label === tabStop ? 0 : -1}
-        aria-label={`Jump to ${label}`}
+        aria-label={jumpLabel(label)}
         aria-current={label === active ? 'location' : undefined}
         aria-disabled={letterDisabled ? 'true' : undefined}
         onclick={() => goTo(label)}
@@ -358,11 +415,11 @@
      consumer can set them on any ancestor without the component's own value winning. */
   /* The rail is a layout column, not an overlay, so it never covers the scrollbar. */
   .fast-group-scroll { position: relative; display: flex; height: var(--fast-group-scroll-height); overflow: hidden; border: 1px solid hsl(var(--border, 240 5.9% 90%)); border-radius: calc(var(--radius, .5rem) + .125rem); background: hsl(var(--background, 0 0% 100%)); color: hsl(var(--foreground, 240 10% 3.9%)); }
-  /* Positioned so sections resolve their offsetTop against the scroll container. */
+  /* Positioned so groups resolve their offsetTop against the scroll container. */
   .viewport { position: relative; flex: 1 1 auto; min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .viewport.no-scrollbar { scrollbar-width: none; }
   .viewport.no-scrollbar::-webkit-scrollbar { display: none; }
-  .section { position: relative; }
+  .group { position: relative; }
   .heading { position: sticky; z-index: 1; top: 0; margin: 0; padding: var(--fast-group-scroll-heading-padding, .5rem 1rem); border-bottom: 1px solid hsl(var(--border, 240 5.9% 90%)); background: var(--fast-group-scroll-heading-background, hsl(var(--muted, 240 4.8% 95.9%) / .92)); color: var(--fast-group-scroll-heading-color, inherit); font-size: var(--fast-group-scroll-heading-font-size, .75rem); font-weight: 700; backdrop-filter: blur(8px); }
   /* The inset lives on the row, not on .items, so a row's background and focus ring span
      the full width like the headings do rather than floating inside a margin. */
@@ -376,6 +433,8 @@
   .row[aria-selected='true'] { background: var(--fast-group-scroll-row-selected-background, hsl(var(--accent, 240 4.8% 95.9%))); }
   .row[aria-disabled='true'] { cursor: not-allowed; opacity: var(--fast-group-scroll-disabled-opacity, .45); }
   .row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px hsl(var(--ring, 240 5% 64.9%)); }
+  /* Only a container: the snippet owns its own look, this just centres it in the list. */
+  .empty { display: grid; min-height: 100%; place-items: center; padding: var(--fast-group-scroll-empty-padding, 2rem 1rem); color: var(--fast-group-scroll-empty-color, hsl(var(--muted-foreground, 240 3.8% 46.1%))); font-size: var(--fast-group-scroll-row-font-size, .875rem); text-align: center; }
   /* Bare at rest. No hover tint: it sat behind the active letter and washed it out. */
   /* Auto-grows to fit multi-character labels; --fast-group-scroll-rail-width is the floor,
      --fast-group-scroll-rail-max-width the ceiling before labels start to ellipsize. */
@@ -385,7 +444,7 @@
      row at its glyph height and overflow the rail. Labels are thinned instead of clipped. */
   button { position: relative; display: grid; min-height: 0; flex: 1 1 0; place-items: center; padding: 0; border: 0; outline: none; background: transparent; color: var(--fast-group-scroll-letter-color, hsl(var(--muted-foreground, 240 3.8% 46.1%))); font: inherit; font-size: clamp(.5rem, 1.4vh, .7rem); font-weight: 650; cursor: pointer; transition: color .16s ease; }
   button:hover { color: var(--fast-group-scroll-letter-hover-color, hsl(var(--foreground, 240 10% 3.9%))); }
-  /* Greyed, but still reachable: a filtered-away section must stay in the alphabet. */
+  /* Greyed, but still reachable: a filtered-away group must stay in the alphabet. */
   button.disabled { opacity: var(--fast-group-scroll-disabled-opacity, .45); }
   button.disabled:not(.active) { cursor: default; }
   /* Raised above its siblings: the marker can be taller and wider than its own row, and

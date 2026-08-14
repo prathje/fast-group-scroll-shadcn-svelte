@@ -12,7 +12,9 @@
     selectionMode,
     selected = $bindable([]),
     onSelectionChange,
-    onItemClick
+    onItemClick,
+    withEmpty = false,
+    ...rest
   }: Pick<
     FastGroupScrollProps<Entry>,
     | 'grouping'
@@ -23,7 +25,9 @@
     | 'selected'
     | 'onSelectionChange'
     | 'onItemClick'
-  > = $props();
+    | 'listLabel'
+    | 'id'
+  > & { withEmpty?: boolean } = $props();
 
   const items: Entry[] = [
     { id: 1, name: 'Ada' },
@@ -33,6 +37,7 @@
 </script>
 
 <FastGroupScroll
+  {...rest}
   {items}
   {grouping}
   {showScrollbar}
@@ -42,6 +47,7 @@
   {onSelectionChange}
   {onItemClick}
   bind:selected
+  empty={withEmpty ? nobody : undefined}
   getKey={(entry) => entry.id}
   getLabel={(entry) => entry.name}
 >
@@ -49,3 +55,7 @@
     <span>{entry.name}{isSelected ? ' ✓' : ''}</span>
   {/snippet}
 </FastGroupScroll>
+
+{#snippet nobody()}
+  <p>Nobody here</p>
+{/snippet}

@@ -15,9 +15,9 @@ project.
 
 ## Features
 
-- Tap or drag across the index to jump between sections
+- Tap or drag across the index to jump between groups
 - Floating letter indicator during pointer or touch dragging
-- Active section follows ordinary list scrolling
+- Active group follows ordinary list scrolling
 - Arrow, Home, and End keyboard navigation
 - Locale-aware sorting and Unicode letter grouping
 - Customisable bucketing: override the mapping, remap labels, or fix the order
@@ -71,10 +71,11 @@ npx shadcn-svelte@latest add https://prathje.github.io/fast-group-scroll-shadcn-
 | `getKey` | `(item: T) => string \| number` | required | Stable keyed-each identity. |
 | `getLabel` | `(item: T) => string` | required | Text used for sorting and grouping. |
 | `item` | `Snippet<[T, FastGroupScrollItemContext]>` | required | Row renderer, given `{ selected, disabled, index }`. |
-| `heading` | `Snippet<[FastGroupScrollHeadingContext<T>]>` | — | Section heading renderer, given `{ label, items, index }`. |
+| `heading` | `Snippet<[FastGroupScrollHeadingContext<T>]>` | — | Group heading renderer, given `{ label, items, index }`. |
 | `letter` | `Snippet<[FastGroupScrollLetterContext]>` | — | Renders an index letter, replacing the default marker. |
+| `empty` | `Snippet` | — | Shown in place of the list when nothing survives the filter. |
 | `locale` | `string \| string[]` | browser locale | Passed to `Intl.Collator` and case conversion. |
-| `grouping` | `GroupOptions<T>` | `{}` | Bucketing and section order — see below. |
+| `grouping` | `GroupOptions<T>` | `{}` | Bucketing and group order — see below. |
 | `height` | `string` | `32rem` | Component height. |
 | `showScrollbar` | `boolean` | `true` | Hide the list's native scrollbar without disabling scrolling. |
 | `filter` | `(item: T) => boolean` | — | Hides non-matching items; see below. |
@@ -84,50 +85,57 @@ npx shadcn-svelte@latest add https://prathje.github.io/fast-group-scroll-shadcn-
 | `onSelectionChange` | `(keys, items) => void` | — | Fired after a selection change. |
 | `onItemClick` | `(item, event) => void` | — | Makes rows activatable; fires on click, Enter and Space. |
 | `class` | `string` | empty | Additional root class. |
-| `indexLabel` | `string` | `Section index` | Accessible navigation label. |
+| `indexLabel` | `string` | `Group index` | Accessible name for the index rail. |
+| `listLabel` | `string` | `Grouped list` | Accessible name for the list, used when it is a listbox. |
+| `jumpLabel` | `(label: string) => string` | `` `Jump to ${label}` `` | Accessible name for one rail button. |
+| `jumpAnnouncement` | `(label: string) => string` | `` `Group ${label}` `` | What the live region says after a jump. |
 | `scrollBehavior` | `ScrollBehavior` | `auto` | Behavior for click and keyboard jumps. Downgraded to `auto` under `prefers-reduced-motion`. |
-| `onActiveChange` | `(label: string) => void` | — | Called when the active section changes. |
+| `onActiveChange` | `(label: string) => void` | — | Called when the active group changes. |
+
+Anything else — `id`, `data-*`, `aria-describedby` — lands on the root element.
+`jumpLabel` and `jumpAnnouncement` exist so the three strings the component
+generates can be translated; every other string comes from your own snippets.
 
 ## Grouping
 
-By default an item lands in the section of its first letter, uppercased for the
+By default an item lands in the group of its first letter, uppercased for the
 locale, with combining marks folded away — so `ábel` sits under `A`, next to the
 `Ada` it already sorts beside. Anything with no usable leading letter, digits
-included, falls into a single `#` bucket. Sections are ordered by the locale
+included, falls into a single `#` bucket. Groups are ordered by the locale
 collator with `#` last, so the order never depends on the incoming item order.
 
 Every part of that is a default you can replace through `grouping`:
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `foldDiacritics` | `boolean` | `true` | When `false`, `ábel` gets its own `Á` section. |
-| `groupDigits` | `boolean` | `true` | When `false`, digits get one section each. |
-| `otherLabel` | `string` | `#` | Label of the catch-all section, always sorted last. |
-| `sectionMap` | `Record<string, string> \| (label: string) => string` | — | Remaps computed labels. |
-| `getSection` | `(item: T, label: string) => string` | — | Replaces the first-letter rule outright. |
-| `sectionOrder` | `string[]` | — | These sections lead, in this order; the rest follow in locale order. |
+| `foldDiacritics` | `boolean` | `true` | When `false`, `ábel` gets its own `Á` group. |
+| `groupDigits` | `boolean` | `true` | When `false`, digits get one group each. |
+| `otherLabel` | `string` | `#` | Label of the catch-all group, always sorted last. |
+| `groupMap` | `Record<string, string> \| (label: string) => string` | — | Remaps computed labels. |
+| `getGroup` | `(item: T, label: string) => string` | — | Replaces the first-letter rule outright. |
+| `groupOrder` | `string[]` | — | These groups lead, in this order; the rest follow in locale order. |
 
 ```svelte
 <!-- Merge Ø into O, and give numbers their own bucket at the end -->
-<FastGroupScroll {items} {getKey} {getLabel} grouping={{ sectionMap: { 'Ø': 'O' }, otherLabel: '0-9' }} />
+<FastGroupScroll {items} {getKey} {getLabel} grouping={{ groupMap: { 'Ø': 'O' }, otherLabel: '0-9' }} />
 
 <!-- Bucket by something else entirely -->
 <FastGroupScroll
   {items}
   {getKey}
   {getLabel}
-  grouping={{ getSection: (contact) => contact.team, sectionOrder: ['Research', 'Design'] }}
+  grouping={{ getGroup: (contact) => contact.team, groupOrder: ['Research', 'Design'] }}
 />
 ```
 
-`sectionLabel` and `groupItems` are exported too, if you want to build on the
+`groupLabel` and `groupItems` are exported too, if you want to build on the
 default rule rather than replace it.
 
 ## Searching
 
 The component does not ship a search box — bring your own input and pass a predicate.
 Grouping runs on the *unfiltered* items, so a search narrows the rows without the
-alphabet collapsing and reflowing under the user's finger. A section that a search
+alphabet collapsing and reflowing under the user's finger. A group that a search
 empties stays in the rail, greyed and `aria-disabled`, and will not scroll anywhere.
 
 ```svelte
@@ -146,12 +154,12 @@ empties stays in the rail, greyed and `aria-disabled`, and will not scroll anywh
 ```
 
 `disabled` is the other half: those rows stay visible but cannot be selected or
-activated, and a section whose every visible row is disabled greys out too.
+activated, and a group whose every visible row is disabled greys out too.
 
 ## Selection
 
 `selectionMode` turns the list into a proper listbox — `role="listbox"` on the scroller,
-`role="option"` with `aria-selected` on each row, `role="group"` on each section, roving
+`role="option"` with `aria-selected` on each row, `role="group"` on each group, roving
 tab stops, arrow/Home/End navigation, and Space or Enter to toggle. `selected` is
 bindable and always an array, including in `single` mode.
 
@@ -196,10 +204,10 @@ set it on the component or on any ancestor:
 | `--fast-group-scroll-bubble-background` | `--primary` | Drag bubble fill. |
 | `--fast-group-scroll-bubble-color` | `--primary-foreground` | Drag bubble text. |
 | `--fast-group-scroll-bubble-font-size` | `1.5rem` | Drag bubble text size. |
-| `--fast-group-scroll-heading-background` | `--muted` | Sticky section heading fill. |
-| `--fast-group-scroll-heading-color` | inherited | Section heading text. |
-| `--fast-group-scroll-heading-padding` | `.5rem 1rem` | Section heading padding. |
-| `--fast-group-scroll-heading-font-size` | `.75rem` | Section heading text size. |
+| `--fast-group-scroll-heading-background` | `--muted` | Sticky group heading fill. |
+| `--fast-group-scroll-heading-color` | inherited | Group heading text. |
+| `--fast-group-scroll-heading-padding` | `.5rem 1rem` | Group heading padding. |
+| `--fast-group-scroll-heading-font-size` | `.75rem` | Group heading text size. |
 | `--fast-group-scroll-row-padding-block` | `.75rem` | Row height. |
 | `--fast-group-scroll-row-padding-inline` | `1rem` | Row inset. |
 | `--fast-group-scroll-row-font-size` | `.875rem` | Row text size. |
@@ -227,7 +235,7 @@ same way the default does when the rail runs short.
 
 ## Long indexes
 
-When there are more sections than the rail has room to print, every section keeps its own
+When there are more groups than the rail has room to print, every group keeps its own
 row — so dragging, clicking and keyboard focus still reach all of them — and only the
 printed labels thin out, with a dot standing in for the rest. The first, last and active
 labels always print. Nothing is ever clipped.
@@ -236,7 +244,7 @@ labels always print. Nothing is ever clipped.
 
 - Every row is rendered; there is no windowing. That is fine for the few thousand rows a
   contact list reaches, but a much larger list will want virtualisation.
-- Section headings render as `<h2>`, which is not configurable yet. If the component sits
+- Group headings render as `<h2>`, which is not configurable yet. If the component sits
   under a deeper heading in your page, the hierarchy will be off.
 - Vibe coded, and not yet used in production. See the note at the top.
 

@@ -6,7 +6,7 @@ describe('FastGroupScroll', () => {
   it('renders grouped items and accessible index controls', () => {
     render(Fixture);
     expect(screen.getByText('Ada')).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Section index' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Group index' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Jump to G' })).toBeInTheDocument();
   });
 
@@ -18,7 +18,7 @@ describe('FastGroupScroll', () => {
     expect(screen.getByRole('button', { name: 'Jump to G' })).toHaveFocus();
   });
 
-  it('exposes a single tab stop that follows the active section', async () => {
+  it('exposes a single tab stop that follows the active group', async () => {
     render(Fixture);
     const a = screen.getByRole('button', { name: 'Jump to A' });
     const g = screen.getByRole('button', { name: 'Jump to G' });
@@ -37,7 +37,7 @@ describe('FastGroupScroll', () => {
     expect(status).toHaveTextContent('');
 
     await fireEvent.click(screen.getByRole('button', { name: 'Jump to L' }));
-    expect(status).toHaveTextContent('Section L');
+    expect(status).toHaveTextContent('Group L');
   });
 
   // Scoped styles are not applied under jsdom, so this covers the toggle only; that the
@@ -52,13 +52,37 @@ describe('FastGroupScroll', () => {
   });
 
   it('applies custom grouping options', () => {
-    render(Fixture, { grouping: { sectionMap: () => 'All' } });
+    render(Fixture, { grouping: { groupMap: () => 'All' } });
     expect(screen.getByRole('button', { name: 'Jump to All' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Jump to A' })).not.toBeInTheDocument();
   });
 
+  it('passes unrecognised attributes through to the root element', () => {
+    render(Fixture, { id: 'contacts' });
+    expect(document.getElementById('contacts')).toHaveClass('fast-group-scroll');
+  });
+
+  describe('the empty state', () => {
+    it('renders the empty snippet only once nothing survives the filter', async () => {
+      const { rerender } = render(Fixture, { withEmpty: true });
+      expect(screen.queryByText('Nobody here')).not.toBeInTheDocument();
+
+      await rerender({ withEmpty: true, filter: () => false });
+      expect(screen.getByText('Nobody here')).toBeInTheDocument();
+    });
+
+    // An empty listbox holding a paragraph is not a listbox; there is nothing to choose.
+    it('drops the listbox role when there is nothing left to choose', async () => {
+      const { rerender } = render(Fixture, { withEmpty: true, selectionMode: 'single' });
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+
+      await rerender({ withEmpty: true, selectionMode: 'single', filter: () => false });
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    });
+  });
+
   describe('filtering', () => {
-    it('keeps filtered-out sections in the rail but marks them disabled', () => {
+    it('keeps filtered-out groups in the rail but marks them disabled', () => {
       render(Fixture, { filter: (entry: { name: string }) => entry.name === 'Ada' });
 
       expect(screen.getByText('Ada')).toBeInTheDocument();
@@ -175,6 +199,27 @@ describe('FastGroupScroll', () => {
       await fireEvent.click(ada);
       expect(ada).toHaveAttribute('aria-selected', 'true');
       expect(clicked).toEqual(['Ada']);
+    });
+
+    // The rail and the list are two different things and must not answer to one name.
+    it('names the list separately from the index rail', () => {
+      render(Fixture, { selectionMode: 'single', listLabel: 'Contacts' });
+      expect(screen.getByRole('listbox', { name: 'Contacts' })).toBeInTheDocument();
+      expect(screen.getByRole('navigation', { name: 'Group index' })).toBeInTheDocument();
+    });
+
+    // The roving tab stop lives on one row; a filter can take that row away, and without
+    // clamping the whole listbox drops out of the tab order.
+    it('keeps a tab stop when a filter removes the focused row', async () => {
+      const { rerender } = render(Fixture, { selectionMode: 'multiple' });
+      const last = screen.getAllByRole('option')[2];
+      await fireEvent.focus(last);
+      expect(last).toHaveAttribute('tabindex', '0');
+
+      await rerender({ selectionMode: 'multiple', filter: (entry: { name: string }) => entry.name === 'Ada' });
+      const remaining = screen.getAllByRole('option');
+      expect(remaining).toHaveLength(1);
+      expect(remaining[0]).toHaveAttribute('tabindex', '0');
     });
 
     it('exposes selection state to the item snippet', async () => {

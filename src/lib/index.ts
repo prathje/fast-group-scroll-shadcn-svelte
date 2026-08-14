@@ -1,8 +1,8 @@
 export { default as FastGroupScroll } from './fast-group-scroll/fast-group-scroll.svelte';
-export { groupItems, sectionLabel, DEFAULT_OTHER_LABEL } from './fast-group-scroll/group.js';
+export { groupItems, groupLabel, DEFAULT_OTHER_LABEL } from './fast-group-scroll/group.js';
 export type {
   FastGroupScrollProps,
-  FastGroupScrollSection,
+  FastGroupScrollGroup,
   GroupOptions,
-  SectionLabelOptions
+  GroupLabelOptions
 } from './fast-group-scroll/types.js';

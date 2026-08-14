@@ -27,7 +27,7 @@
     "registry:build": "node scripts/build-registry.js"
   },
   "peerDependencies": {
-    "svelte": "^5.0.0"
+    "svelte": "^5.20.0"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.10",

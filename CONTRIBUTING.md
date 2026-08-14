@@ -47,7 +47,7 @@ verified in a real browser; the test suite deliberately asserts on classes and A
 instead, with a comment where that trade-off was made.
 
 **Grouping runs on unfiltered items.** That is what stops the alphabet collapsing and
-reflowing under someone's finger mid-search. Sections a filter empties stay in the rail,
+reflowing under someone's finger mid-search. Groups a filter empties stay in the rail,
 greyed and `aria-disabled`. Please keep that property.
 
 **Every visual knob is a CSS variable read at its point of use** — `var(--x, fallback)`

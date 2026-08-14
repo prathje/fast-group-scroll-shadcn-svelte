@@ -12,7 +12,7 @@ const registryItem = {
   name: 'fast-group-scroll',
   type: 'registry:ui',
   title: 'Fast Group Scroll',
-  description: 'An accessible fast scroller for long grouped lists, with drag navigation and active-section tracking.',
+  description: 'An accessible fast scroller for long grouped lists, with drag navigation and active-group tracking.',
   dependencies: [],
   registryDependencies: [],
   files: [

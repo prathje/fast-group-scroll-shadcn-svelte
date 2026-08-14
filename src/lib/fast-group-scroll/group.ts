@@ -1,12 +1,12 @@
-import type { FastGroupScrollSection, GroupOptions, SectionLabelOptions } from './types.js';
+import type { FastGroupScrollGroup, GroupOptions, GroupLabelOptions } from './types.js';
 
 export const DEFAULT_OTHER_LABEL = '#';
 
 /**
- * Derives a section label from a value: its first letter, uppercased for the
+ * Derives a group label from a value: its first letter, uppercased for the
  * locale. Anything without a usable leading letter falls into `otherLabel`.
  */
-export function sectionLabel(value: string, options: SectionLabelOptions = {}): string {
+export function groupLabel(value: string, options: GroupLabelOptions = {}): string {
   const {
     locale,
     foldDiacritics = true,
@@ -31,36 +31,36 @@ export function groupItems<T>(
   items: T[],
   getLabel: (item: T) => string,
   options: GroupOptions<T> = {}
-): FastGroupScrollSection<T>[] {
+): FastGroupScrollGroup<T>[] {
   const {
     locale,
-    getSection,
-    sectionMap,
-    sectionOrder,
+    getGroup,
+    groupMap,
+    groupOrder,
     otherLabel = DEFAULT_OTHER_LABEL,
     foldDiacritics,
     groupDigits
   } = options;
 
-  // Items sort case- and accent-insensitively; section labels sort exactly, so
+  // Items sort case- and accent-insensitively; group labels sort exactly, so
   // that distinct labels never compare equal and fall back to insertion order.
   const itemSorter = new Intl.Collator(locale, { sensitivity: 'base', numeric: true });
   const labelSorter = new Intl.Collator(locale, { sensitivity: 'variant' });
 
   const remap =
-    typeof sectionMap === 'function'
-      ? sectionMap
-      : sectionMap
-        ? (label: string) => sectionMap[label] ?? label
+    typeof groupMap === 'function'
+      ? groupMap
+      : groupMap
+        ? (label: string) => groupMap[label] ?? label
         : undefined;
 
   const groups = new Map<string, T[]>();
 
   for (const entry of [...items].sort((a, b) => itemSorter.compare(getLabel(a), getLabel(b)))) {
     const text = getLabel(entry);
-    const base = getSection
-      ? getSection(entry, text)
-      : sectionLabel(text, { locale, foldDiacritics, groupDigits, otherLabel });
+    const base = getGroup
+      ? getGroup(entry, text)
+      : groupLabel(text, { locale, foldDiacritics, groupDigits, otherLabel });
     const label = remap ? remap(base) : base;
 
     const bucket = groups.get(label);
@@ -69,9 +69,9 @@ export function groupItems<T>(
   }
 
   const rank = (label: string) => {
-    const explicit = sectionOrder?.indexOf(label) ?? -1;
+    const explicit = groupOrder?.indexOf(label) ?? -1;
     if (explicit >= 0) return explicit;
-    return label === otherLabel ? Number.MAX_SAFE_INTEGER : (sectionOrder?.length ?? 0);
+    return label === otherLabel ? Number.MAX_SAFE_INTEGER : (groupOrder?.length ?? 0);
   };
 
   return [...groups]
