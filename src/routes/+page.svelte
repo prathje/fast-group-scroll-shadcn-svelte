@@ -46,6 +46,13 @@
     name: ch + 'ample entry'
   }));
 
+  // Arabic sorts and groups by the same rules; only the direction changes.
+  const arabicContacts = [
+    'أحمد منصور', 'بدر الدين', 'تامر حسني', 'ثريا الحاج', 'جميلة بوحيرد',
+    'حسن فتحي', 'خديجة بنت خويلد', 'دينا الشربيني', 'رشيد ياسين', 'زها حديد',
+    'سميرة توفيق', 'عمر الشريف', 'فيروز الرحباني', 'ليلى مراد', 'نجيب محفوظ'
+  ].map((name, id) => ({ id, name }));
+
   const installCommand =
     'npx shadcn-svelte@latest add https://prathje.github.io/fast-group-scroll-shadcn-svelte/r/fast-group-scroll.json';
 
@@ -208,6 +215,20 @@
   grouping={{ groupDigits: false }}
 >
   {#snippet item(entry)}<span>{entry.name}</span>{/snippet}
+</FastGroupScroll>`,
+
+    rtl: `<!-- dir is not a prop; it falls through to the root like any other attribute. -->
+<FastGroupScroll
+  dir="rtl"
+  items={contacts}
+  {getKey}
+  {getLabel}
+  locale="ar"
+  indexLabel="فهرس المجموعات"
+  jumpLabel={(label) => \`انتقل إلى \${label}\`}
+  jumpAnnouncement={(label) => \`مجموعة \${label}\`}
+>
+  {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
 </FastGroupScroll>`
   };
 
@@ -577,6 +598,26 @@
           height="22rem"
         >
           {#snippet item(entry)}<span>{entry.name}</span>{/snippet}
+        </FastGroupScroll>
+      </Example>
+
+      <Example title="Right to left" code={sources.rtl}>
+        {#snippet description()}
+          <code>dir="rtl"</code> puts the rail on the left and the drag bubble beside it,
+          measured rather than mirrored. The generated strings are translatable too.
+        {/snippet}
+        <FastGroupScroll
+          dir="rtl"
+          items={arabicContacts}
+          {getKey}
+          {getLabel}
+          locale="ar"
+          indexLabel="فهرس المجموعات"
+          jumpLabel={(label) => `انتقل إلى ${label}`}
+          jumpAnnouncement={(label) => `مجموعة ${label}`}
+          height="19rem"
+        >
+          {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
         </FastGroupScroll>
       </Example>
     </div>

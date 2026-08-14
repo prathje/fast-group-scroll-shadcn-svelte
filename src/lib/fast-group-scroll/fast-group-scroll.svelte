@@ -40,7 +40,7 @@
   let announcement = $state('');
   let dragging = $state(false);
   let bubbleTop = $state(0);
-  let bubbleRight = $state(0);
+  let bubbleInset = $state(0);
   let groupNodes = new Map<string, HTMLElement>();
   let frame = 0;
   // Measured once per drag: the bar's content box, plus the origin the bubble is positioned against.
@@ -263,9 +263,16 @@
 
     // Measured rather than derived from the rail width, which is now content-sized.
     // Clears the scroll track too, so the bubble only ever floats over the list.
+    //
+    // clientLeft and clientWidth bound the viewport's padding box whichever way the
+    // document runs — in RTL the rail and the scrollbar both move to the left, and
+    // clientLeft absorbs the scrollbar there. The result is an inline-end offset, so
+    // the bubble lands beside the rail in both directions without a branch.
     const viewportRect = viewport.getBoundingClientRect();
-    const scrollbar = viewport.offsetWidth - viewport.clientWidth;
-    bubbleRight = Math.max(rootRect.right - (viewportRect.right - scrollbar) + 8, 8);
+    const innerStart = viewportRect.left + viewport.clientLeft;
+    const rtl = getComputedStyle(root).direction === 'rtl';
+    const gap = rtl ? innerStart - rootRect.left : rootRect.right - (innerStart + viewport.clientWidth);
+    bubbleInset = Math.max(gap + 8, 8);
   }
 
   function selectAt(clientY: number) {
@@ -403,7 +410,7 @@
   </nav>
 
   {#if dragging}
-    <div class="bubble" style:top={`${bubbleTop}px`} style:right={`${bubbleRight}px`} aria-hidden="true">{active}</div>
+    <div class="bubble" style:top={`${bubbleTop}px`} style:inset-inline-end={`${bubbleInset}px`} aria-hidden="true">{active}</div>
   {/if}
 
   <!-- Kept in the DOM at all times; a live region added alongside its text does not announce. -->
@@ -460,7 +467,7 @@
   /* Stands in for a letter whose label was thinned out; the row is still fully interactive. */
   .tick { width: 3px; height: 3px; border-radius: 9999px; background: currentColor; opacity: .55; }
   /* Cleared past the rail and the scroll track, so it floats over the list only. */
-  .bubble { position: absolute; z-index: 4; right: calc(var(--fast-group-scroll-rail-width, 1.75rem) + var(--fast-group-scroll-rail-gap, .25rem) + 1.25rem); display: grid; width: auto; min-width: var(--fast-group-scroll-bubble-size, 3.5rem); max-width: 60%; height: var(--fast-group-scroll-bubble-size, 3.5rem); place-items: center; padding-inline: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; translate: 0 -50%; border-radius: var(--fast-group-scroll-bubble-radius, 1rem); background: var(--fast-group-scroll-bubble-background, hsl(var(--primary, 240 5.9% 10%))); color: var(--fast-group-scroll-bubble-color, hsl(var(--primary-foreground, 0 0% 98%))); box-shadow: 0 8px 24px hsl(240 10% 3.9% / .2); font-size: var(--fast-group-scroll-bubble-font-size, 1.5rem); font-weight: 700; pointer-events: none; }
+  .bubble { position: absolute; z-index: 4; inset-inline-end: calc(var(--fast-group-scroll-rail-width, 1.75rem) + var(--fast-group-scroll-rail-gap, .25rem) + 1.25rem); display: grid; width: auto; min-width: var(--fast-group-scroll-bubble-size, 3.5rem); max-width: 60%; height: var(--fast-group-scroll-bubble-size, 3.5rem); place-items: center; padding-inline: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; translate: 0 -50%; border-radius: var(--fast-group-scroll-bubble-radius, 1rem); background: var(--fast-group-scroll-bubble-background, hsl(var(--primary, 240 5.9% 10%))); color: var(--fast-group-scroll-bubble-color, hsl(var(--primary-foreground, 0 0% 98%))); box-shadow: 0 8px 24px hsl(240 10% 3.9% / .2); font-size: var(--fast-group-scroll-bubble-font-size, 1.5rem); font-weight: 700; pointer-events: none; }
   .announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) { .index-bar, button { transition: none; } }
 </style>

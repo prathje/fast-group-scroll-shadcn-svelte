@@ -92,7 +92,7 @@ npx shadcn-svelte@latest add https://prathje.github.io/fast-group-scroll-shadcn-
 | `scrollBehavior` | `ScrollBehavior` | `auto` | Behavior for click and keyboard jumps. Downgraded to `auto` under `prefers-reduced-motion`. |
 | `onActiveChange` | `(label: string) => void` | — | Called when the active group changes. |
 
-Anything else — `id`, `data-*`, `aria-describedby` — lands on the root element.
+Anything else — `id`, `data-*`, `aria-describedby`, `dir` — lands on the root element.
 `jumpLabel` and `jumpAnnouncement` exist so the three strings the component
 generates can be translated; every other string comes from your own snippets.
 
@@ -239,6 +239,28 @@ When there are more groups than the rail has room to print, every group keeps it
 row — so dragging, clicking and keyboard focus still reach all of them — and only the
 printed labels thin out, with a dot standing in for the rest. The first, last and active
 labels always print. Nothing is ever clipped.
+
+## Right to left
+
+`dir="rtl"` is all it takes. The rail moves to the inline-start edge with the flex
+row, and the drag bubble is placed from a measurement of the viewport's padding box
+rather than from a mirrored constant, so it clears the rail and the scroll track on
+whichever side they end up. `jumpLabel` and `jumpAnnouncement` translate the two
+strings the component generates.
+
+```svelte
+<FastGroupScroll
+  dir="rtl"
+  {items}
+  {getKey}
+  {getLabel}
+  locale="ar"
+  indexLabel="فهرس المجموعات"
+  jumpLabel={(label) => `انتقل إلى ${label}`}
+>
+  {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
+</FastGroupScroll>
+```
 
 ## Known limitations
 

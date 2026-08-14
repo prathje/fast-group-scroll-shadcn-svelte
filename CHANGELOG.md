@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows
 - `jumpLabel` and `jumpAnnouncement`, making the strings the component generates translatable.
 - Unrecognised attributes now land on the root element, so `id`, `data-*` and
   `aria-describedby` work as they would on a `div`.
+- Right-to-left support: `dir="rtl"` moves the rail to the inline-start edge and the
+  drag bubble follows it, placed from a measurement rather than a mirrored constant.
 
 ### Changed
 
