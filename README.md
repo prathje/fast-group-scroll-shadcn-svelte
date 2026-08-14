@@ -18,7 +18,7 @@ project.
 - Tap or drag across the index to jump between groups
 - Floating letter indicator during pointer or touch dragging
 - Active group follows ordinary list scrolling
-- Arrow, Home, and End keyboard navigation
+- Arrow, Home, End, PageUp and PageDown keyboard navigation
 - Locale-aware sorting and Unicode letter grouping
 - Customisable bucketing: override the mapping, remap labels, or fix the order
 - Search, disabled entries, and single or multiple selection
@@ -74,6 +74,9 @@ npx shadcn-svelte@latest add https://prathje.github.io/fast-group-scroll-shadcn-
 | `heading` | `Snippet<[FastGroupScrollHeadingContext<T>]>` | — | Group heading renderer, given `{ label, items, index }`. |
 | `letter` | `Snippet<[FastGroupScrollLetterContext]>` | — | Renders an index letter, replacing the default marker. |
 | `empty` | `Snippet` | — | Shown in place of the list when nothing survives the filter. |
+| `bubble` | `Snippet<[FastGroupScrollBubbleContext]>` | — | Replaces the label that follows a drag, given `{ label, disabled }`. |
+| `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6` | `2` | Heading element for each group. Match the surrounding outline. |
+| `showBubble` | `boolean` | `true` | Show the label that follows a drag down the rail. |
 | `locale` | `string \| string[]` | browser locale | Passed to `Intl.Collator` and case conversion. |
 | `grouping` | `GroupOptions<T>` | `{}` | Bucketing and group order — see below. |
 | `height` | `string` | `32rem` | Component height. |
@@ -95,6 +98,21 @@ npx shadcn-svelte@latest add https://prathje.github.io/fast-group-scroll-shadcn-
 Anything else — `id`, `data-*`, `aria-describedby`, `dir` — lands on the root element.
 `jumpLabel` and `jumpAnnouncement` exist so the three strings the component
 generates can be translated; every other string comes from your own snippets.
+
+The component instance exposes one method, for jumping to a group from your own
+code:
+
+```svelte
+<script>
+  let list;
+</script>
+
+<button onclick={() => list.scrollToGroup('M')}>Go to M</button>
+<FastGroupScroll bind:this={list} {items} {getKey} {getLabel}>…</FastGroupScroll>
+```
+
+`scrollToGroup(label, behavior?)` resolves once the row is on screen, and does
+nothing for a group the filter has emptied.
 
 ## Grouping
 
@@ -160,7 +178,7 @@ activated, and a group whose every visible row is disabled greys out too.
 
 `selectionMode` turns the list into a proper listbox — `role="listbox"` on the scroller,
 `role="option"` with `aria-selected` on each row, `role="group"` on each group, roving
-tab stops, arrow/Home/End navigation, and Space or Enter to toggle. `selected` is
+tab stops, arrow/Home/End/PageUp/PageDown navigation, and Space or Enter to toggle. `selected` is
 bindable and always an array, including in `single` mode.
 
 ```svelte
@@ -181,13 +199,18 @@ it makes each row a `role="button"` and fires on click, Enter and Space. With a
 
 ## Styling
 
-The rail sits beside the list's scrollbar rather than over it, and carries no chrome
-until you drag it. Everything visual is a CSS variable, read with a fallback so you can
-set it on the component or on any ancestor:
+The rail is a column of the layout rather than an overlay, so it never covers the list's
+scrollbar, and it carries no chrome until you drag it. Where that scrollbar lands is the
+platform's call, not the component's: macOS draws an overlay bar on top of the rows when
+you scroll with a trackpad, and a classic bar in a gutter of its own when a mouse is
+attached. Set `showScrollbar={false}` if you would rather the rail were the only
+affordance. Everything visual is a CSS variable, read with a fallback so you can set it
+on the component or on any ancestor:
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `--fast-group-scroll-rail-width` | `1.75rem` | Minimum rail width; it grows to fit longer labels. |
+| `--fast-group-scroll-rail-touch-width` | `2.5rem` | Minimum rail width under `(pointer: coarse)`. |
 | `--fast-group-scroll-rail-max-width` | `40%` | Width at which labels start to ellipsize. |
 | `--fast-group-scroll-rail-gap` | `.25rem` | Gap either side of the rail. |
 | `--fast-group-scroll-rail-radius` | `9999px` | Shape of the rail's drag tint. |
@@ -205,6 +228,8 @@ set it on the component or on any ancestor:
 | `--fast-group-scroll-bubble-color` | `--primary-foreground` | Drag bubble text. |
 | `--fast-group-scroll-bubble-font-size` | `1.5rem` | Drag bubble text size. |
 | `--fast-group-scroll-heading-background` | `--muted` | Sticky group heading fill. |
+| `--fast-group-scroll-heading-position` | `sticky` | Set to `static` for headings that scroll away with their group. |
+| `--fast-group-scroll-heading-backdrop-filter` | `blur(8px)` | Set to `none` for a flat heading bar. |
 | `--fast-group-scroll-heading-color` | inherited | Group heading text. |
 | `--fast-group-scroll-heading-padding` | `.5rem 1rem` | Group heading padding. |
 | `--fast-group-scroll-heading-font-size` | `.75rem` | Group heading text size. |
@@ -262,12 +287,36 @@ strings the component generates.
 </FastGroupScroll>
 ```
 
+## Touch
+
+Everything is driven by pointer events, so a finger and a mouse take the same path
+through the code and there is no separate touch mode to configure. What the component
+does on its own:
+
+- The rail sets `touch-action: none`, so dragging it scrolls the list instead of the
+  page, and captures the pointer, so the drag survives sliding off the rail.
+- Under `(pointer: coarse)` the rail widens to `--fast-group-scroll-rail-touch-width`
+  (`2.5rem`), which is a target a thumb can actually hit. Raise it for a bigger one.
+- Text selection, the long-press callout and the grey tap flash are all suppressed on
+  the rail, so a slow drag does not turn into a selection.
+- `overscroll-behavior: contain` keeps a flick at the end of the list from scrolling
+  the page behind it.
+- A jump holds its letter until the scrolling it started actually stops, so momentum
+  after a flick does not drag the marker back, and touching the list hands control
+  straight back to you.
+
+Worth knowing: the rail is deliberately narrow, so on a phone give it room —
+`height`, `--fast-group-scroll-rail-touch-width` and
+`--fast-group-scroll-row-padding-block` are the three worth setting for a small
+screen. There is no haptic feedback; iOS does not expose the Vibration API, and
+`onActiveChange` is there if you want to add your own on Android.
+
 ## Known limitations
 
 - Every row is rendered; there is no windowing. That is fine for the few thousand rows a
   contact list reaches, but a much larger list will want virtualisation.
-- Group headings render as `<h2>`, which is not configurable yet. If the component sits
-  under a deeper heading in your page, the hierarchy will be off.
+- The rail maps the whole alphabet onto its own height, so a very tall list on a short
+  rail moves in coarse jumps. Every fast scroller makes that trade.
 - Vibe coded, and not yet used in production. See the note at the top.
 
 ## Development

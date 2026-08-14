@@ -14,6 +14,19 @@ All notable changes to this project are documented here. The format follows
   `aria-describedby` work as they would on a `div`.
 - Right-to-left support: `dir="rtl"` moves the rail to the inline-start edge and the
   drag bubble follows it, placed from a measurement rather than a mirrored constant.
+- `bubble` snippet, which replaces the label that follows a drag down the rail. It is
+  given the group under the pointer and whether that group has anything to show.
+- `showBubble`, to turn that label off.
+- `headingLevel`, so group headings match the surrounding document outline. This
+  removes the documented limitation that they were always `<h2>`.
+- `scrollToGroup(label, behavior?)` on the component instance, for jumping from your
+  own code through `bind:this`.
+- `--fast-group-scroll-heading-position` and `--fast-group-scroll-heading-backdrop-filter`,
+  for headings that scroll away with their group or drop the blur.
+- PageUp and PageDown in the listbox, stepping by a screenful of rows.
+- `--fast-group-scroll-rail-touch-width`, the rail's minimum width under
+  `(pointer: coarse)`. It defaults to `2.5rem`, so the rail is a usable target on a
+  touchscreen without widening on a mouse.
 
 ### Changed
 
@@ -32,6 +45,19 @@ All notable changes to this project are documented here. The format follows
 - Rail keyboard navigation looked up buttons across the whole rail, which a `letter`
   snippet with nested elements could throw off.
 - Dragging the rail no longer queues one live-region announcement per group crossed.
+- The drag bubble was clipped by the component's own edge at either end of the rail —
+  9px at the top, 11px at the bottom. It is now clamped inside.
+- The drag bubble reported the last group the list moved to, not the one under the
+  pointer, so dragging across groups the filter had emptied left it showing a stale
+  letter. It now names the group being touched and greys out when that group is empty.
+- Safari painted the sticky group heading over the drag bubble, because the heading's
+  `backdrop-filter` outranked it. The list is now its own stacking context, so nothing
+  inside it can compete with the rail or the bubble.
+- A jump's letter was held for a fixed 700ms, which a smooth scroll or touch momentum
+  can outlast; the marker then snapped back to an earlier group. The hold now counts
+  from the last scroll event, and is dropped as soon as you touch the list yourself.
+- The rail suppressed text selection but not the long-press callout or the tap
+  highlight, both of which fired during a drag on touch.
 
 ## [0.1.0]
 

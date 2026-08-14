@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import Fixture from './fast-group-scroll.test.svelte';
 
@@ -49,6 +50,62 @@ describe('FastGroupScroll', () => {
 
     render(Fixture, { showScrollbar: false });
     expect(screen.getByTestId('viewport')).toHaveClass('no-scrollbar');
+  });
+
+  it('pages through options with PageUp and PageDown', async () => {
+    render(Fixture, { selectionMode: 'multiple' });
+    const [ada, grace, linus] = screen.getAllByRole('option');
+
+    // jsdom lays nothing out, so a page measures as its floor of a single row. That the
+    // step is a real screenful is verified in a browser; this covers the wiring.
+    ada.focus();
+    await fireEvent.keyDown(ada, { key: 'PageDown' });
+    expect(grace).toHaveFocus();
+
+    linus.focus();
+    await fireEvent.keyDown(linus, { key: 'PageUp' });
+    expect(grace).toHaveFocus();
+  });
+
+  it('jumps to a group from the component instance', async () => {
+    let instance: { scrollToGroup: (label: string) => Promise<void> } | undefined;
+    render(Fixture, { onReady: (api: typeof instance) => (instance = api) });
+
+    await instance!.scrollToGroup('L');
+    await tick();
+    expect(screen.getByRole('button', { name: 'Jump to L' })).toHaveAttribute('aria-current', 'location');
+    expect(screen.getByRole('status')).toHaveTextContent('Group L');
+  });
+
+  it('ignores a jump to a group the filter has emptied', async () => {
+    let instance: { scrollToGroup: (label: string) => Promise<void> } | undefined;
+    render(Fixture, {
+      filter: (entry: { name: string }) => entry.name === 'Ada',
+      onReady: (api: typeof instance) => (instance = api)
+    });
+
+    await instance!.scrollToGroup('L');
+    await tick();
+    expect(screen.getByRole('button', { name: 'Jump to A' })).toHaveAttribute('aria-current', 'location');
+    expect(screen.getByRole('status')).toHaveTextContent('');
+  });
+
+  it('renders group headings at the requested level', () => {
+    const { unmount } = render(Fixture);
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(3);
+    unmount();
+
+    render(Fixture, { headingLevel: 4 });
+    expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 4, name: 'A' })).toHaveLength(1);
+  });
+
+  it('names each group by its own heading, whatever the level', () => {
+    render(Fixture, { headingLevel: 3, selectionMode: 'multiple' });
+    const group = screen.getAllByRole('group')[0];
+    const heading = screen.getByRole('heading', { level: 3, name: 'A' });
+    expect(group).toHaveAttribute('aria-labelledby', heading.id);
+    expect(heading.id).not.toBe('');
   });
 
   it('applies custom grouping options', () => {

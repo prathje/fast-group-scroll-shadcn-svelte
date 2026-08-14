@@ -3,6 +3,7 @@ export { groupItems, groupLabel, DEFAULT_OTHER_LABEL } from './fast-group-scroll
 export type {
   FastGroupScrollProps,
   FastGroupScrollGroup,
+  FastGroupScrollBubbleContext,
   GroupOptions,
   GroupLabelOptions
 } from './fast-group-scroll/types.js';

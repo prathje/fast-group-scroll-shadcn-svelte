@@ -33,6 +33,11 @@
   const matches = (contact: { name: string }) =>
     contact.name.toLowerCase().includes(query.trim().toLowerCase());
 
+  // The bubble example filters too, so there are empty groups to drag across.
+  let bubbleQuery = $state('a');
+  const bubbleMatches = (contact: { name: string }) =>
+    contact.name.toLowerCase().includes(bubbleQuery.trim().toLowerCase());
+
   let picked = $state<(string | number)[]>([]);
   let single = $state<(string | number)[]>([2]);
   let lastClicked = $state('nothing yet');
@@ -142,6 +147,15 @@
   {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
 </FastGroupScroll>`,
 
+    bubble: `<FastGroupScroll {items} {getKey} {getLabel} headingLevel={4}>
+  {#snippet bubble({ label, disabled })}
+    <span class="bubble-text" class:empty={disabled}>
+      {label}{disabled ? ' — empty' : ''}
+    </span>
+  {/snippet}
+  {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
+</FastGroupScroll>`,
+
     rows: `<div style="--fast-group-scroll-row-separator-inset: 3.6rem 0;">
   <FastGroupScroll {items} {getKey} {getLabel}>
     {#snippet item(contact)}
@@ -240,6 +254,9 @@
     ['heading', 'Snippet<[HeadingContext<T>]>', '—', 'Group heading renderer, given { label, items, index }.'],
     ['letter', 'Snippet<[LetterContext]>', '—', 'Replaces the default index marker.'],
     ['empty', 'Snippet', '—', 'Shown in place of the list when the filter matches nothing.'],
+    ['bubble', 'Snippet<[BubbleContext]>', '—', 'Replaces the label that follows a drag, given { label, disabled }.'],
+    ['headingLevel', '2 | 3 | 4 | 5 | 6', '2', 'Heading element for each group.'],
+    ['showBubble', 'boolean', 'true', 'Show the label that follows a drag down the rail.'],
     ['locale', 'string | string[]', 'browser', 'Passed to Intl.Collator and case conversion.'],
     ['grouping', 'GroupOptions<T>', '{}', 'Bucketing and group order.'],
     ['height', 'string', '32rem', 'Component height.'],
@@ -270,6 +287,7 @@
 
   const variables = [
     ['--fast-group-scroll-rail-width', '1.75rem', 'Minimum rail width; grows to fit longer labels.'],
+    ['--fast-group-scroll-rail-touch-width', '2.5rem', 'Minimum rail width where the pointer is coarse.'],
     ['--fast-group-scroll-rail-max-width', '40%', 'Width at which labels start to ellipsize.'],
     ['--fast-group-scroll-rail-gap', '.25rem', 'Gap either side of the rail.'],
     ['--fast-group-scroll-rail-radius', '9999px', "Shape of the rail's drag tint."],
@@ -287,6 +305,8 @@
     ['--fast-group-scroll-bubble-color', '--primary-foreground', 'Drag bubble text.'],
     ['--fast-group-scroll-bubble-font-size', '1.5rem', 'Drag bubble text size.'],
     ['--fast-group-scroll-heading-background', '--muted', 'Sticky group heading fill.'],
+    ['--fast-group-scroll-heading-position', 'sticky', 'Set to static for headings that scroll away.'],
+    ['--fast-group-scroll-heading-backdrop-filter', 'blur(8px)', 'Set to none for a flat heading bar.'],
     ['--fast-group-scroll-heading-color', 'inherited', 'Group heading text.'],
     ['--fast-group-scroll-heading-padding', '.5rem 1rem', 'Group heading padding.'],
     ['--fast-group-scroll-heading-font-size', '.75rem', 'Group heading text size.'],
@@ -477,6 +497,31 @@
             {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
           </FastGroupScroll>
         </div>
+      </Example>
+
+      <Example title="Custom bubble" code={sources.bubble}>
+        {#snippet description()}
+          The <code>bubble</code> snippet takes over the label that follows your finger down
+          the rail. It reports the group under the pointer, so it can say when one is empty.
+          Filter the list first, then drag. <code>headingLevel={4}</code> puts the group
+          headings under this card's own <code>h3</code>.
+        {/snippet}
+        <input class="search" type="search" placeholder="Filter names…" bind:value={bubbleQuery} />
+        <FastGroupScroll
+          items={contacts}
+          {getKey}
+          {getLabel}
+          grouping={merged}
+          filter={bubbleMatches}
+          headingLevel={4}
+          height="19rem"
+        >
+          {#snippet bubble({ label, disabled })}
+            <span class="bubble-text" class:empty={disabled}>{label}{disabled ? ' — empty' : ''}</span>
+          {/snippet}
+          {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
+          {#snippet empty()}No one matches “{bubbleQuery}”.{/snippet}
+        </FastGroupScroll>
       </Example>
 
       <Example title="Custom rows" code={sources.rows}>
@@ -700,7 +745,10 @@
         Every row renders — there is no windowing. Fine for the few thousand rows a contact list
         reaches, but a much larger list will want virtualisation.
       </li>
-      <li>Group headings render as <code>&lt;h2&gt;</code>, which is not configurable yet.</li>
+      <li>
+        The rail maps the whole alphabet onto its own height, so a very tall list on a very
+        short rail moves in coarse jumps — that is the trade every fast scroller makes.
+      </li>
       <li>Vibe coded, and not yet used in production.</li>
     </ul>
   </section>
@@ -780,6 +828,8 @@
   .dot.on { border-color: #7c3aed; background: #7c3aed; box-shadow: inset 0 0 0 2px #fff; }
   .box { display: grid; width: .85rem; height: .85rem; place-items: center; border: 1.5px solid #a1a1aa; border-radius: .25rem; color: #fff; font-size: .6rem; }
   .box.on { border-color: #7c3aed; background: #7c3aed; }
+  .bubble-text { font-size: 1.1rem; font-weight: 700; }
+  .bubble-text.empty { font-size: .8rem; font-weight: 600; }
   .head { display: flex; align-items: center; gap: .5rem; }
   .count { border-radius: 9999px; background: #ddd6fe; padding: .05rem .4rem; color: #5b21b6; font-size: .6875rem; }
   .row-card { display: flex; align-items: center; gap: .6rem; }

@@ -32,6 +32,12 @@ export type FastGroupScrollLetterContext = {
   disabled: boolean;
 };
 
+export type FastGroupScrollBubbleContext = {
+  label: string;
+  /** True when that group has nothing to scroll to, so the list stayed where it was. */
+  disabled: boolean;
+};
+
 export type GroupLabelOptions = {
   locale?: string | string[];
   /** Fold combining marks, so `ábel` buckets under `A`. Default `true`. */
@@ -88,6 +94,15 @@ export type FastGroupScrollProps<T> = Omit<HTMLAttributes<HTMLDivElement>, 'chil
    * nothing, or no `items` at all. Without it the list is simply blank.
    */
   empty?: Snippet;
+  /**
+   * Renders the label that follows the finger while the rail is being dragged. Given
+   * the group under the pointer, which is not always the one the list moved to.
+   */
+  bubble?: Snippet<[FastGroupScrollBubbleContext]>;
+  /** Heading element for each group. Match the surrounding document outline. Default 2. */
+  headingLevel?: 2 | 3 | 4 | 5 | 6;
+  /** Show the label that follows a drag down the rail. Default true. */
+  showBubble?: boolean;
   locale?: string | string[];
   /** Controls how items are bucketed into groups and how those groups are ordered. */
   grouping?: Omit<GroupOptions<T>, 'locale'>;

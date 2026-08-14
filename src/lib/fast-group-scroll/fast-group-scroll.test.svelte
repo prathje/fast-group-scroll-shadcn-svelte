@@ -14,6 +14,7 @@
     onSelectionChange,
     onItemClick,
     withEmpty = false,
+    onReady,
     ...rest
   }: Pick<
     FastGroupScrollProps<Entry>,
@@ -26,8 +27,18 @@
     | 'onSelectionChange'
     | 'onItemClick'
     | 'listLabel'
+    | 'headingLevel'
     | 'id'
-  > & { withEmpty?: boolean } = $props();
+  > & {
+    withEmpty?: boolean;
+    /** Hands the component instance to the test, so its exported methods can be called. */
+    onReady?: (instance: { scrollToGroup: (label: string) => Promise<void> }) => void;
+  } = $props();
+
+  let instance = $state<{ scrollToGroup: (label: string) => Promise<void> }>();
+  $effect(() => {
+    if (instance) onReady?.(instance);
+  });
 
   const items: Entry[] = [
     { id: 1, name: 'Ada' },
@@ -37,6 +48,7 @@
 </script>
 
 <FastGroupScroll
+  bind:this={instance}
   {...rest}
   {items}
   {grouping}

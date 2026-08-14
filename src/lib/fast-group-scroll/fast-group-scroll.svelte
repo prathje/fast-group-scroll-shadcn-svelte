@@ -11,6 +11,9 @@
     heading: headingSnippet,
     letter: letterSnippet,
     empty: emptySnippet,
+    bubble: bubbleSnippet,
+    headingLevel = 2,
+    showBubble = true,
     locale,
     grouping,
     filter,
@@ -41,6 +44,9 @@
   let dragging = $state(false);
   let bubbleTop = $state(0);
   let bubbleInset = $state(0);
+  // Which row of the rail the pointer is on, which is not always where the list went:
+  // a group the filter emptied has nothing to scroll to, and the bubble says so.
+  let bubbleIndex = $state(-1);
   let groupNodes = new Map<string, HTMLElement>();
   let frame = 0;
   // Measured once per drag: the bar's content box, plus the origin the bubble is positioned against.
@@ -54,6 +60,9 @@
 
   // Smallest row that still fits a legible glyph; below this, labels are thinned out.
   const MIN_LABELLED_ROW = 14;
+  // How long a jump keeps its letter once the scrolling stops. Only a fallback: it is
+  // re-armed on every scroll event, so a slow smooth scroll or touch momentum still holds.
+  const PIN_TIMEOUT = 700;
 
   const selecting = $derived(selectionMode !== 'none');
   // Rows become focusable and activatable when there is anything to activate.
@@ -86,6 +95,10 @@
   // `active` is only set once the mount effect runs, so fall back to the first
   // letter — otherwise server-rendered markup has no tab stop in the index at all.
   const tabStop = $derived(active || letters[0] || '');
+  // Before the first pointer move, and for a bubble shown some other way, the active
+  // group is the honest answer.
+  const bubbleGroup = $derived(groups[bubbleIndex] ?? groups.find((group) => group.label === active));
+  const headingTag = $derived(`h${headingLevel}`);
 
   // Every letter keeps its own row, so drag mapping, clicks and focus still reach all
   // of them; only the printed labels thin out when there is no room. 1 = show every one.
@@ -147,8 +160,18 @@
     pinned = label;
     clearTimeout(pinTimer);
     // scrollend is not universal yet, and it never fires when the position did not change.
-    pinTimer = setTimeout(releasePin, 700);
+    pinTimer = setTimeout(releasePin, PIN_TIMEOUT);
     viewport?.addEventListener('scrollend', releasePin, { once: true });
+  }
+
+  // The user has taken the list over, so whatever the last jump asked for no longer
+  // applies. Waiting for the pin to lapse would freeze the letter mid-gesture.
+  function releasePinOnInput() {
+    if (pinned) releasePin();
+  }
+
+  export async function scrollToGroup(label: string, behavior: ScrollBehavior = scrollBehavior) {
+    await goTo(label, behavior);
   }
 
   async function goTo(label: string, behavior = scrollBehavior) {
@@ -206,12 +229,22 @@
     viewport?.querySelector<HTMLElement>(`[data-option="${clamped}"]`)?.focus();
   }
 
+  function pageSize() {
+    const row = viewport?.querySelector<HTMLElement>('[data-option]');
+    if (!row || !viewport) return 10;
+    return Math.max(Math.floor(viewport.clientHeight / Math.max(row.offsetHeight, 1)) - 1, 1);
+  }
+
   function optionKeydown(event: KeyboardEvent, index: number) {
     if (!selecting) return;
     if (event.key === 'ArrowDown') focusOption(index + 1);
     else if (event.key === 'ArrowUp') focusOption(index - 1);
     else if (event.key === 'Home') focusOption(0);
     else if (event.key === 'End') focusOption(visibleItems.length - 1);
+    // A screenful is whatever fits; rows are a uniform height unless the item snippet
+    // says otherwise, so one row's height is a fair measure of how far a page goes.
+    else if (event.key === 'PageDown') focusOption(index + pageSize());
+    else if (event.key === 'PageUp') focusOption(index - pageSize());
     else if (event.key === ' ' || event.key === 'Enter') activate(visibleItems[index], event);
     else return;
     event.preventDefault();
@@ -230,6 +263,13 @@
   }
 
   function updateActiveFromScroll() {
+    // Still moving under the jump that set the pin. A smooth scroll runs past half a
+    // second on its own, and touch momentum longer again, so the timeout counts from
+    // the last scroll event rather than from the jump.
+    if (pinned) {
+      clearTimeout(pinTimer);
+      pinTimer = setTimeout(releasePin, PIN_TIMEOUT);
+    }
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       if (!viewport || dragging || pinned) return;
@@ -280,6 +320,7 @@
     const offset = Math.min(Math.max(clientY - track.top, 0), track.height);
     const index = Math.min(Math.floor((offset / track.height) * letters.length), letters.length - 1);
     bubbleTop = track.top + offset - track.rootTop;
+    bubbleIndex = index;
     void goTo(letters[index], 'auto');
   }
 
@@ -297,6 +338,7 @@
 
   function pointerEnd(event: PointerEvent) {
     dragging = false;
+    bubbleIndex = -1;
     if (indexBar.hasPointerCapture(event.pointerId)) indexBar.releasePointerCapture(event.pointerId);
     if (active) announcement = jumpAnnouncement(active);
   }
@@ -323,6 +365,8 @@
     class:no-scrollbar={!showScrollbar}
     bind:this={viewport}
     onscroll={updateActiveFromScroll}
+    onwheel={releasePinOnInput}
+    ontouchstart={releasePinOnInput}
     role={selecting && filled.length > 0 ? 'listbox' : undefined}
     aria-multiselectable={selectionMode === 'multiple' ? true : undefined}
     aria-label={selecting && filled.length > 0 ? listLabel : undefined}
@@ -335,9 +379,9 @@
         role={selecting ? 'group' : undefined}
         aria-labelledby={`${uid}-group-${index}`}
       >
-        <h2 id={`${uid}-group-${index}`} class="heading">
+        <svelte:element this={headingTag} id={`${uid}-group-${index}`} class="heading">
           {#if headingSnippet}{@render headingSnippet({ label: group.label, items: group.items, index })}{:else}{group.label}{/if}
-        </h2>
+        </svelte:element>
         <div class="items">
           {#each group.items as entry (getKey(entry))}
             {@const key = getKey(entry)}
@@ -409,8 +453,16 @@
     {/each}
   </nav>
 
-  {#if dragging}
-    <div class="bubble" style:top={`${bubbleTop}px`} style:inset-inline-end={`${bubbleInset}px`} aria-hidden="true">{active}</div>
+  {#if dragging && showBubble}
+    <!-- `top` is a variable, not a property: the CSS clamps it so the bubble stays inside
+         the component at either end of the rail, where the root would otherwise clip it. -->
+    <div
+      class="bubble"
+      class:inactive={bubbleGroup?.inactive}
+      style:--fast-group-scroll-bubble-top={`${bubbleTop}px`}
+      style:inset-inline-end={`${bubbleInset}px`}
+      aria-hidden="true"
+    >{#if bubbleSnippet}{@render bubbleSnippet({ label: bubbleGroup?.label ?? active, disabled: bubbleGroup?.inactive ?? false })}{:else}{bubbleGroup?.label ?? active}{/if}</div>
   {/if}
 
   <!-- Kept in the DOM at all times; a live region added alongside its text does not announce. -->
@@ -422,12 +474,17 @@
      consumer can set them on any ancestor without the component's own value winning. */
   /* The rail is a layout column, not an overlay, so it never covers the scrollbar. */
   .fast-group-scroll { position: relative; display: flex; height: var(--fast-group-scroll-height); overflow: hidden; border: 1px solid hsl(var(--border, 240 5.9% 90%)); border-radius: calc(var(--radius, .5rem) + .125rem); background: hsl(var(--background, 0 0% 100%)); color: hsl(var(--foreground, 240 10% 3.9%)); }
-  /* Positioned so groups resolve their offsetTop against the scroll container. */
-  .viewport { position: relative; flex: 1 1 auto; min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  /* Positioned so groups resolve their offsetTop against the scroll container. z-index
+     seals the list into its own stacking context, so nothing inside it — the sticky
+     heading above all — can compete with the rail and the bubble. Safari paints a
+     backdrop-filtered heading over them without it. */
+  .viewport { position: relative; z-index: 0; flex: 1 1 auto; min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .viewport.no-scrollbar { scrollbar-width: none; }
   .viewport.no-scrollbar::-webkit-scrollbar { display: none; }
   .group { position: relative; }
-  .heading { position: sticky; z-index: 1; top: 0; margin: 0; padding: var(--fast-group-scroll-heading-padding, .5rem 1rem); border-bottom: 1px solid hsl(var(--border, 240 5.9% 90%)); background: var(--fast-group-scroll-heading-background, hsl(var(--muted, 240 4.8% 95.9%) / .92)); color: var(--fast-group-scroll-heading-color, inherit); font-size: var(--fast-group-scroll-heading-font-size, .75rem); font-weight: 700; backdrop-filter: blur(8px); }
+  /* `position` and `backdrop-filter` are knobs too: static headings scroll away with their
+     group, and `none` drops the blur for a flat opaque bar. */
+  .heading { position: var(--fast-group-scroll-heading-position, sticky); z-index: 1; top: 0; margin: 0; padding: var(--fast-group-scroll-heading-padding, .5rem 1rem); border-bottom: 1px solid hsl(var(--border, 240 5.9% 90%)); background: var(--fast-group-scroll-heading-background, hsl(var(--muted, 240 4.8% 95.9%) / .92)); color: var(--fast-group-scroll-heading-color, inherit); font-size: var(--fast-group-scroll-heading-font-size, .75rem); font-weight: 700; backdrop-filter: var(--fast-group-scroll-heading-backdrop-filter, blur(8px)); }
   /* The inset lives on the row, not on .items, so a row's background and focus ring span
      the full width like the headings do rather than floating inside a margin. */
   .row { position: relative; padding-block: var(--fast-group-scroll-row-padding-block, .75rem); padding-inline: var(--fast-group-scroll-row-padding-inline, 1rem); font-size: var(--fast-group-scroll-row-font-size, .875rem); }
@@ -445,7 +502,10 @@
   /* Bare at rest. No hover tint: it sat behind the active letter and washed it out. */
   /* Auto-grows to fit multi-character labels; --fast-group-scroll-rail-width is the floor,
      --fast-group-scroll-rail-max-width the ceiling before labels start to ellipsize. */
-  .index-bar { position: relative; z-index: 3; display: flex; width: auto; min-width: var(--fast-group-scroll-rail-width, 1.75rem); max-width: var(--fast-group-scroll-rail-max-width, 40%); flex: 0 0 auto; flex-direction: column; margin-block: .5rem; margin-inline: var(--fast-group-scroll-rail-gap, .25rem); padding-block: calc(var(--fast-group-scroll-active-size, 1.15rem) / 2); border-radius: var(--fast-group-scroll-rail-radius, 9999px); background: transparent; transition: background-color .16s ease; touch-action: none; user-select: none; }
+  .index-bar { position: relative; z-index: 3; display: flex; width: auto; min-width: var(--fast-group-scroll-rail-width, 1.75rem); max-width: var(--fast-group-scroll-rail-max-width, 40%); flex: 0 0 auto; flex-direction: column; margin-block: .5rem; margin-inline: var(--fast-group-scroll-rail-gap, .25rem); padding-block: calc(var(--fast-group-scroll-active-size, 1.15rem) / 2); border-radius: var(--fast-group-scroll-rail-radius, 9999px); background: transparent; transition: background-color .16s ease; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  /* A finger is not a cursor: the rail keeps its slim look on a mouse and widens to a
+     comfortable target where the pointer is coarse. */
+  @media (pointer: coarse) { .index-bar { min-width: var(--fast-group-scroll-rail-touch-width, 2.5rem); } }
   .index-bar.dragging { background: var(--fast-group-scroll-drag-background, hsl(var(--muted, 240 4.8% 95.9%))); }
   /* min-height:0 overrides the flex-item `auto` minimum, which would otherwise floor each
      row at its glyph height and overflow the rail. Labels are thinned instead of clipped. */
@@ -467,7 +527,11 @@
   /* Stands in for a letter whose label was thinned out; the row is still fully interactive. */
   .tick { width: 3px; height: 3px; border-radius: 9999px; background: currentColor; opacity: .55; }
   /* Cleared past the rail and the scroll track, so it floats over the list only. */
-  .bubble { position: absolute; z-index: 4; inset-inline-end: calc(var(--fast-group-scroll-rail-width, 1.75rem) + var(--fast-group-scroll-rail-gap, .25rem) + 1.25rem); display: grid; width: auto; min-width: var(--fast-group-scroll-bubble-size, 3.5rem); max-width: 60%; height: var(--fast-group-scroll-bubble-size, 3.5rem); place-items: center; padding-inline: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; translate: 0 -50%; border-radius: var(--fast-group-scroll-bubble-radius, 1rem); background: var(--fast-group-scroll-bubble-background, hsl(var(--primary, 240 5.9% 10%))); color: var(--fast-group-scroll-bubble-color, hsl(var(--primary-foreground, 0 0% 98%))); box-shadow: 0 8px 24px hsl(240 10% 3.9% / .2); font-size: var(--fast-group-scroll-bubble-font-size, 1.5rem); font-weight: 700; pointer-events: none; }
+  /* Clamped to half its own height at either end: the rail runs closer to the edges than
+     that, and the component clips what hangs over. */
+  .bubble { position: absolute; z-index: 4; top: clamp(calc(var(--fast-group-scroll-bubble-size, 3.5rem) / 2), var(--fast-group-scroll-bubble-top, 50%), calc(100% - var(--fast-group-scroll-bubble-size, 3.5rem) / 2)); inset-inline-end: calc(var(--fast-group-scroll-rail-width, 1.75rem) + var(--fast-group-scroll-rail-gap, .25rem) + 1.25rem); display: grid; width: auto; min-width: var(--fast-group-scroll-bubble-size, 3.5rem); max-width: 60%; height: var(--fast-group-scroll-bubble-size, 3.5rem); place-items: center; padding-inline: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; translate: 0 -50%; border-radius: var(--fast-group-scroll-bubble-radius, 1rem); background: var(--fast-group-scroll-bubble-background, hsl(var(--primary, 240 5.9% 10%))); color: var(--fast-group-scroll-bubble-color, hsl(var(--primary-foreground, 0 0% 98%))); box-shadow: 0 8px 24px hsl(240 10% 3.9% / .2); font-size: var(--fast-group-scroll-bubble-font-size, 1.5rem); font-weight: 700; pointer-events: none; }
+  /* The pointer is on a group with nothing to show, so the list stayed put. */
+  .bubble.inactive { opacity: var(--fast-group-scroll-disabled-opacity, .45); }
   .announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) { .index-bar, button { transition: none; } }
 </style>
