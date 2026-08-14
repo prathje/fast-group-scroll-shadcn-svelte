@@ -148,10 +148,8 @@
 </FastGroupScroll>`,
 
     bubble: `<FastGroupScroll {items} {getKey} {getLabel} headingLevel={4}>
-  {#snippet bubble({ label, disabled })}
-    <span class="bubble-text" class:empty={disabled}>
-      {label}{disabled ? ' — empty' : ''}
-    </span>
+  {#snippet bubble({ label })}
+    <span class="bubble-text">{label}</span>
   {/snippet}
   {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
 </FastGroupScroll>`,
@@ -502,9 +500,11 @@
       <Example title="Custom bubble" code={sources.bubble}>
         {#snippet description()}
           The <code>bubble</code> snippet takes over the label that follows your finger down
-          the rail. It reports the group under the pointer, so it can say when one is empty.
-          Filter the list first, then drag. <code>headingLevel={4}</code> puts the group
-          headings under this card's own <code>h3</code>.
+          the rail. It is given the group under the pointer, and whether that group has
+          anything to show — the component dims the bubble for you, and the flag is there if
+          you want to say more. Filter the list first, then drag.
+          <code>headingLevel={4}</code> puts the group headings under this card's own
+          <code>h3</code>.
         {/snippet}
         <input class="search" type="search" placeholder="Filter names…" bind:value={bubbleQuery} />
         <FastGroupScroll
@@ -516,8 +516,8 @@
           headingLevel={4}
           height="19rem"
         >
-          {#snippet bubble({ label, disabled })}
-            <span class="bubble-text" class:empty={disabled}>{label}{disabled ? ' — empty' : ''}</span>
+          {#snippet bubble({ label })}
+            <span class="bubble-text">{label}</span>
           {/snippet}
           {#snippet item(contact)}<span>{contact.name}</span>{/snippet}
           {#snippet empty()}No one matches “{bubbleQuery}”.{/snippet}
@@ -828,8 +828,7 @@
   .dot.on { border-color: #7c3aed; background: #7c3aed; box-shadow: inset 0 0 0 2px #fff; }
   .box { display: grid; width: .85rem; height: .85rem; place-items: center; border: 1.5px solid #a1a1aa; border-radius: .25rem; color: #fff; font-size: .6rem; }
   .box.on { border-color: #7c3aed; background: #7c3aed; }
-  .bubble-text { font-size: 1.1rem; font-weight: 700; }
-  .bubble-text.empty { font-size: .8rem; font-weight: 600; }
+  .bubble-text { font-size: 1.1rem; font-weight: 500; letter-spacing: .08em; text-transform: lowercase; }
   .head { display: flex; align-items: center; gap: .5rem; }
   .count { border-radius: 9999px; background: #ddd6fe; padding: .05rem .4rem; color: #5b21b6; font-size: .6875rem; }
   .row-card { display: flex; align-items: center; gap: .6rem; }
